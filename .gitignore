@@ -1,0 +1,37 @@
+# Environment files and secrets
+.env*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Dependencies and build output
+node_modules/
+dist/
+frontend/dist/
+backend/dist/
+
+# Database dumps and backups
+db/backups/*
+!db/backups/.gitkeep
+*.sql
+*.dump
+*.backup
+
+# TLS certificates
+infra/certs/*
+!infra/certs/.gitkeep
+!infra/certs/README.md
+
+# Logs and runtime output
+*.log
+ops/monitoring/*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
