@@ -1,30 +1,26 @@
-﻿import { useEffect } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import PublicFooter from "../components/PublicFooter";
 import { hasMedia, mediaLibrary } from "../lib/media";
 import "./HomePage.css";
 
-const advantages = [
+const salonPhotos = [
   {
-    index: "01",
-    title: "Онлайн-запись",
-    text: "Клиенты могут быстро выбрать услугу и оставить заявку в удобное время.",
+    url: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=85",
+    title: "Reception",
   },
   {
-    index: "02",
-    title: "Презентация мастеров",
-    text: "Расскажите о специалистах, их опыте и направлениях работы.",
+    url: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=85",
+    title: "Hair zone",
   },
   {
-    index: "03",
-    title: "Работ",
-    text: "Покажите стрижки, окрашивания и укладки, чтобы повысить доверие клиентов.",
+    url: "https://images.unsplash.com/photo-1610992015732-2449b76344bc?auto=format&fit=crop&w=1200&q=85",
+    title: "Nail studio",
   },
   {
-    index: "04",
-    title: "Понятные услуги",
-    text: "Клиент сразу видит, какие услуги доступны и чем салон отличается.",
+    url: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=1200&q=85",
+    title: "Beauty room",
   },
 ];
 
@@ -140,6 +136,33 @@ export default function HomePage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const heroMedia = mediaLibrary.home.hero;
+  const [activePhotoIndex, setActivePhotoIndex] = useState(null);
+  const touchStartX = useRef(null);
+  const isLightboxOpen = activePhotoIndex !== null;
+
+  const closeLightbox = useCallback(() => {
+    setActivePhotoIndex(null);
+  }, []);
+
+  const showPreviousPhoto = useCallback(() => {
+    setActivePhotoIndex((currentIndex) => {
+      if (currentIndex === null) {
+        return currentIndex;
+      }
+
+      return currentIndex === 0 ? salonPhotos.length - 1 : currentIndex - 1;
+    });
+  }, []);
+
+  const showNextPhoto = useCallback(() => {
+    setActivePhotoIndex((currentIndex) => {
+      if (currentIndex === null) {
+        return currentIndex;
+      }
+
+      return currentIndex === salonPhotos.length - 1 ? 0 : currentIndex + 1;
+    });
+  }, []);
 
   useEffect(() => {
     if (loading || !user) {
@@ -151,106 +174,155 @@ export default function HomePage() {
     });
   }, [loading, navigate, user]);
 
+  useEffect(() => {
+    if (!isLightboxOpen) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        closeLightbox();
+      }
+
+      if (event.key === "ArrowLeft") {
+        showPreviousPhoto();
+      }
+
+      if (event.key === "ArrowRight") {
+        showNextPhoto();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [closeLightbox, isLightboxOpen, showNextPhoto, showPreviousPhoto]);
+
+  const handleLightboxTouchStart = (event) => {
+    touchStartX.current = event.touches[0].clientX;
+  };
+
+  const handleLightboxTouchEnd = (event) => {
+    if (touchStartX.current === null) {
+      return;
+    }
+
+    const swipeDistance = touchStartX.current - event.changedTouches[0].clientX;
+    touchStartX.current = null;
+
+    if (Math.abs(swipeDistance) < 44) {
+      return;
+    }
+
+    if (swipeDistance > 0) {
+      showNextPhoto();
+      return;
+    }
+
+    showPreviousPhoto();
+  };
+
   return (
     <div className="home-page">
       <div className="home-shell">
-        <header className="home-header">
-          <div className="brand-lockup">
-            <div className="brand-badge">BS</div>
-            <div className="brand-copy">
-              <p className="brand-title">Beauty Studio</p>
-              <p className="brand-subtitle">Демонстрационный сайт для салона красоты</p>
-            </div>
-          </div>
-          <div className="header-actions">
-            <div className="header-note">Стрижки. Окрашивание. Уход. Запись.</div>
-          </div>
-        </header>
+        <section className="editorial-hero" aria-label="Первый экран салона красоты">
+          {hasMedia(heroMedia.url) ? (
+            <img className="editorial-hero-image" src={heroMedia.url} alt={heroMedia.alt} />
+          ) : (
+            <div className="editorial-hero-fallback" aria-hidden="true" />
+          )}
+          <div className="editorial-hero-overlay" />
 
-        <section className="hero">
-          <div className="hero-card">
-            <span className="eyebrow">Прекрасный сайт для салона красоты</span>
-            <h1 className="hero-title">
-              Красивый сайт <span>для лучшего салона красоты в Жаворонках</span>
+          <header className="editorial-nav">
+            <Link to="/" className="editorial-logo" aria-label="MONO BEAUTY">
+              MONO BEAUTY
+            </Link>
+            <button className="editorial-menu-button" type="button" aria-label="Открыть меню">
+              <span />
+              <span />
+            </button>
+          </header>
+
+          <div className="editorial-hero-content">
+            <p className="editorial-kicker">BEAUTY STUDIO</p>
+            <h1 className="editorial-title">
+              TIMELESS
+              <span>BEAUTY</span>
             </h1>
-            <p className="hero-description">
-              Покажите клиентам услуги, мастеров и атмосферу вашего салона уже с первого экрана.
-            </p>
-            <div className="hero-actions">
-              <Link to="/user" className="primary-button">
-                Записаться онлайн
-              </Link>
-              <Link to="/knowledge" className="secondary-button">
-                Посмотреть услуги
-              </Link>
-            </div>
-            <div className="hero-points">
-              <div className="hero-point">
-                <strong>Запись</strong>
-                <span>Форма помогает принять запрос и быстро связаться с клиентом</span>
-              </div>
-              <div className="hero-point">
-                <strong>Мастера</strong>
-                <span>Можно показать команду, специализацию и подход к работе</span>
-              </div>
-              <div className="hero-point">
-                <strong>Конфеты</strong>
-                <span>В подарок</span>
-              </div>
-            </div>
+            <p className="editorial-subtitle">Маникюр • Волосы • Косметология</p>
+            <Link to="/user" className="editorial-cta">
+              ЗАПИСАТЬСЯ
+            </Link>
           </div>
 
-          <div className="hero-visual">
-            <div className="hero-photo-card">
-              {hasMedia(heroMedia.url) ? (
-                <>
-                  {/* Замените ссылку в media.js на фото салона, мастера или результата работы. */}
-                  <img className="hero-photo" src={heroMedia.url} alt={heroMedia.alt} />
-                </>
-              ) : (
-                <div className="photo-fallback">
-                  <span className="photo-label">{heroMedia.label}</span>
-                  <strong>{heroMedia.title}</strong>
-                  <span>{heroMedia.description}</span>
-                </div>
-              )}
-              <div className="floating-badge">
-                <strong>Визуальный акцент</strong>
-                <span>Фото интерьера, мастера или результата работы можно заменить в одном месте.</span>
-              </div>
-            </div>
-            <div className="glass-panel">
-              <div className="metric-card">
-                <span className="metric-value">5</span>
-                <span className="metric-label">Основных направлений услуг</span>
-              </div>
-              <div className="metric-card">
-                <span className="metric-value">24/7</span>
-                <span className="metric-label">Форма записи доступна всегда</span>
-              </div>
-              <div className="metric-card">
-                <span className="metric-value">1 экран</span>
-                <span className="metric-label">Сразу видны стиль, услуги и действие</span>
-              </div>
-            </div>
+          <div className="editorial-scroll-cue" aria-hidden="true">
+            01 — SCROLL
           </div>
         </section>
 
-        <section className="section">
-          <div className="section-header">
-            <p className="section-kicker">Преимущества</p>
-            <h2 className="section-title">Сайт помогает салону выглядеть собранно и современно</h2>
+        <section className="space-section" aria-labelledby="space-title">
+          <div className="space-header">
+            <p className="space-kicker">02 — INTERIOR</p>
+            <h2 className="space-title" id="space-title">OUR SPACE</h2>
+            <p className="space-description">
+              Мы создали пространство, где минимализм, чистота линий и внимание к деталям формируют особую атмосферу.
+              Здесь каждый визит становится спокойным эстетичным ритуалом.
+            </p>
           </div>
-          <div className="feature-grid">
-            {advantages.map((feature) => (
-              <article key={feature.index} className="content-card">
-                <span className="card-index">{feature.index}</span>
-                <h3 className="card-title">{feature.title}</h3>
-                <p className="card-text">{feature.text}</p>
-              </article>
+
+          <div className="space-gallery" aria-label="Фотографии салона">
+            {salonPhotos.map((photo, index) => (
+              <button
+                className="space-photo-card"
+                key={photo.title}
+                type="button"
+                onClick={() => setActivePhotoIndex(index)}
+                aria-label={`Открыть фото ${photo.title}`}
+              >
+                <img className="space-photo" src={photo.url} alt={photo.title} />
+                <span className="space-photo-caption">
+                  {String(index + 1).padStart(2, "0")} / {photo.title}
+                </span>
+              </button>
             ))}
           </div>
+
+          <button className="space-view-all" type="button">
+            VIEW ALL PHOTOS
+          </button>
         </section>
+
+        {isLightboxOpen && (
+          <div
+            className="space-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Просмотр фото салона"
+            onTouchStart={handleLightboxTouchStart}
+            onTouchEnd={handleLightboxTouchEnd}
+          >
+            <button className="space-lightbox-close" type="button" onClick={closeLightbox} aria-label="Закрыть фото">
+              ×
+            </button>
+            <button className="space-lightbox-arrow space-lightbox-prev" type="button" onClick={showPreviousPhoto} aria-label="Предыдущее фото">
+              ‹
+            </button>
+            <img
+              className="space-lightbox-image"
+              src={salonPhotos[activePhotoIndex].url}
+              alt={salonPhotos[activePhotoIndex].title}
+            />
+            <button className="space-lightbox-arrow space-lightbox-next" type="button" onClick={showNextPhoto} aria-label="Следующее фото">
+              ›
+            </button>
+            <div className="space-lightbox-caption">
+              <span>{String(activePhotoIndex + 1).padStart(2, "0")} / {String(salonPhotos.length).padStart(2, "0")}</span>
+              <span>{salonPhotos[activePhotoIndex].title}</span>
+            </div>
+          </div>
+        )}
 
         <section className="section" id="services">
           <div className="section-header">
