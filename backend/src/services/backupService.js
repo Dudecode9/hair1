@@ -20,6 +20,11 @@ const backupTables = [
   "audit_logs",
 ];
 
+const sessionTables = [
+  "refresh_tokens",
+  "user_sessions",
+];
+
 const serialIdTables = [
   "admins",
   "directordev",
@@ -36,6 +41,10 @@ const DEFAULT_BACKUP_SETTINGS = {
 
 const timestamp = z.string().trim().min(1).max(80).nullable().optional();
 const nullableString = (max) => z.string().max(max).nullable().optional();
+const nullableMoney = z.union([
+  z.number().nonnegative(),
+  z.string().trim().regex(/^\d+(\.\d{1,2})?$/),
+]).nullable().optional();
 const id = z.coerce.number().int().positive();
 
 const backupRowSchemas = {
@@ -43,17 +52,20 @@ const backupRowSchemas = {
     id,
     email: z.string().trim().email().max(255),
     password: z.string().min(20).max(255),
+    nickname: nullableString(120),
     created_at: timestamp,
   }).strict(),
   directordev: z.object({
     id,
     email: z.string().trim().email().max(255),
     password: z.string().min(20).max(255),
+    nickname: nullableString(120),
     created_at: timestamp,
   }).strict(),
   tickets: z.object({
     id,
     email: z.string().trim().email().max(255),
+    client_name: nullableString(255),
     phone: z.string().trim().min(1).max(100),
     message: z.string().min(1).max(20000),
     category: z.string().trim().min(1).max(100).nullable().optional(),
@@ -62,11 +74,16 @@ const backupRowSchemas = {
     admin_email: nullableString(255),
     sla_due_at: timestamp,
     created_at: timestamp,
+    viewed_at: timestamp,
+    appointment_at: timestamp,
+    price: nullableMoney,
+    admin_note: nullableString(20000),
   }).strict(),
   completed_tickets: z.object({
     id,
     original_ticket_id: id,
     email: z.string().trim().email().max(255),
+    client_name: nullableString(255),
     phone: z.string().trim().min(1).max(100),
     message: z.string().min(1).max(20000),
     category: z.string().trim().min(1).max(100).nullable().optional(),
@@ -78,6 +95,10 @@ const backupRowSchemas = {
     completed_at: timestamp,
     admin_id: id,
     admin_email: z.string().trim().email().max(255),
+    viewed_at: timestamp,
+    appointment_at: timestamp,
+    price: nullableMoney,
+    admin_note: nullableString(20000),
   }).strict(),
   knowledge_articles: z.object({
     id,
@@ -173,8 +194,7 @@ async function ensureBackupDir() {
 async function readBackupPayload(filePath) {
   const content = await fs.readFile(filePath, "utf8");
   const payload = JSON.parse(content);
-  validateBackupPayload(payload);
-  return payload;
+  return validateBackupPayload(payload);
 }
 
 function validateBackupPayload(payload) {
@@ -337,12 +357,12 @@ export async function restoreBackup(fileName) {
 
   try {
     await client.query("BEGIN");
-    await client.query(`TRUNCATE ${backupTables.join(", ")} RESTART IDENTITY`);
+    await client.query(`TRUNCATE ${[...backupTables, ...sessionTables].join(", ")} RESTART IDENTITY`);
 
     for (const tableName of backupTables) {
       const rows = payload.data[tableName];
-      const columns = insertColumnsByTable[tableName];
       for (const row of rows) {
+        const columns = insertColumnsByTable[tableName].filter((column) => row[column] !== undefined);
         const placeholders = columns.map((_, index) => `$${index + 1}`).join(", ");
         const quotedColumns = columns.map((column) => `"${column}"`).join(", ");
         await client.query(

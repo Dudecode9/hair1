@@ -77,6 +77,13 @@ pipeline {
       }
     }
 
+    stage('Bootstrap Accounts') {
+      steps {
+        sh 'docker compose exec -T backend npm run create:admin'
+        sh 'docker compose exec -T backend npm run create:director'
+      }
+    }
+
     stage('Health Smoke') {
       steps {
         sh 'chmod +x scripts/*.sh'

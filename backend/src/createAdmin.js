@@ -21,39 +21,17 @@ async function createAdmin() {
 
   const hashed = await bcrypt.hash(password, 10);
 
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
+  const result = await pool.query(
+    `INSERT INTO admins (email, password, nickname)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (email) DO UPDATE
+     SET password = EXCLUDED.password,
+         nickname = EXCLUDED.nickname
+     RETURNING id, email, nickname`,
+    [email, hashed, nickname]
+  );
 
-    const adminResult = await client.query(
-      `INSERT INTO admins (email, password, nickname)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO UPDATE
-       SET password = EXCLUDED.password,
-           nickname = EXCLUDED.nickname
-       RETURNING id, email, nickname`,
-      [email, hashed, nickname]
-    );
-
-    const directorResult = await client.query(
-      `INSERT INTO directordev (email, password, nickname)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO UPDATE
-       SET password = EXCLUDED.password,
-           nickname = EXCLUDED.nickname
-       RETURNING id, email, nickname`,
-      [email, hashed, nickname]
-    );
-
-    await client.query("COMMIT");
-    console.log(`Admin ready: ${adminResult.rows[0].email}`);
-    console.log(`Director ready: ${directorResult.rows[0].email}`);
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  console.log(`Admin ready: ${result.rows[0].email}`);
 
   await pool.end();
 }

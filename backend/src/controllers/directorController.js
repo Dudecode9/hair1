@@ -58,7 +58,7 @@ export async function changeDirectorPassword(req, res) {
   const { ip, userAgent } = getRequestMeta(req);
 
   try {
-    const director = await updateDirectorPassword(newPassword);
+    const director = await updateDirectorPassword(req.user?.email, newPassword);
 
     if (!director) {
       return res.json({ success: false, message: "Director not found" });

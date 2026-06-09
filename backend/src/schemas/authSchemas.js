@@ -14,7 +14,7 @@ export const loginSchema = z.object({
 });
 
 export const refreshSchema = z.object({
-  body: z.object({}),
+  body: z.object({}).optional(),
   params: z.object({}),
   query: z.object({}),
 });

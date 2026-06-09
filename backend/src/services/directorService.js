@@ -19,12 +19,12 @@ export async function loginDirector(email, password) {
 }
 
 // 🔥 Смена пароля директора
-export async function updateDirectorPassword(newPassword) {
+export async function updateDirectorPassword(email, newPassword) {
   const hashed = await bcrypt.hash(newPassword, 10);
 
   const result = await pool.query(
     "UPDATE directordev SET password = $1 WHERE email = $2 RETURNING id, email",
-    [hashed, process.env.DIRECTOR_EMAIL]
+    [hashed, email]
   );
 
   return result.rows[0];

@@ -309,8 +309,9 @@ export async function restoreCompletedTicket(id) {
   }
 
   await pool.query(
-    `INSERT INTO tickets (email, client_name, phone, message, category, priority, sla_due_at, status, admin_email, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', NULL, $8)`,
+    `INSERT INTO tickets
+      (email, client_name, phone, message, category, priority, sla_due_at, status, admin_email, created_at, viewed_at, appointment_at, price, admin_note)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', NULL, $8, $9, $10, $11, $12)`,
     [
       ticket.email,
       ticket.client_name,
@@ -320,6 +321,10 @@ export async function restoreCompletedTicket(id) {
       ticket.priority || "medium",
       ticket.sla_due_at,
       ticket.created_at,
+      ticket.viewed_at,
+      ticket.appointment_at,
+      ticket.price,
+      ticket.admin_note,
     ]
   );
 

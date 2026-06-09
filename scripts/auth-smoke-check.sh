@@ -2,10 +2,11 @@
 set -euo pipefail
 
 BASE_URL="${1:-http://localhost}"
-ADMIN_EMAIL="${ADMIN_EMAIL:-admin@gmail.com}"
-ADMIN_PASSWORD="${ADMIN_PASSWORD:-12345678}"
+ORIGIN="$(printf '%s' "$BASE_URL" | sed -E 's#^([^/]+//[^/]+).*$#\1#')"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.com}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-change_me_admin_password}"
 DIRECTOR_EMAIL="${DIRECTOR_EMAIL:-director@gmail.com}"
-DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-12345678}"
+DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-change_me_director_password}"
 
 cleanup() {
   rm -f .auth-admin.cookies .auth-director.cookies
@@ -24,6 +25,7 @@ assert_role_flow() {
   curl -k -sS -f \
     -c "$cookie_file" \
     -H "Content-Type: application/json" \
+    -H "Origin: $ORIGIN" \
     -X POST \
     -d "{\"email\":\"$email\",\"password\":\"$password\"}" \
     "$BASE_URL$login_path" > /dev/null
@@ -40,6 +42,7 @@ assert_role_flow() {
   curl -k -sS -f \
     -b "$cookie_file" \
     -H "Content-Type: application/json" \
+    -H "Origin: $ORIGIN" \
     -X POST \
     -d '{}' \
     "$BASE_URL/api/auth/logout" > /dev/null

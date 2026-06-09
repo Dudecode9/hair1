@@ -1,12 +1,13 @@
 param(
     [string]$BaseUrl = "http://localhost",
-    [string]$AdminEmail = "admin@gmail.com",
-    [string]$AdminPassword = "Admin123!",
+    [string]$AdminEmail = "admin@example.com",
+    [string]$AdminPassword = "change_me_admin_password",
     [string]$DirectorEmail = "director@gmail.com",
-    [string]$DirectorPassword = "Director123!"
+    [string]$DirectorPassword = "change_me_director_password"
 )
 
 $ErrorActionPreference = "Stop"
+$Origin = ([Uri]$BaseUrl).GetLeftPart([System.UriPartial]::Authority)
 
 function Invoke-JsonRequest {
     param(
@@ -21,6 +22,7 @@ function Invoke-JsonRequest {
         Uri = $Url
         WebSession = $Session
         ContentType = "application/json"
+        Headers = @{ Origin = $Origin }
         UseBasicParsing = $true
         TimeoutSec = 15
     }

@@ -1,10 +1,11 @@
 param(
     [string]$BaseUrl = "http://localhost",
     [string]$DirectorEmail = "director@gmail.com",
-    [string]$DirectorPassword = "12345678"
+    [string]$DirectorPassword = "change_me_director_password"
 )
 
 $ErrorActionPreference = "Stop"
+$Origin = ([Uri]$BaseUrl).GetLeftPart([System.UriPartial]::Authority)
 
 function Invoke-JsonRequest {
     param(
@@ -19,6 +20,7 @@ function Invoke-JsonRequest {
         Uri = $Url
         WebSession = $Session
         ContentType = "application/json"
+        Headers = @{ Origin = $Origin }
         UseBasicParsing = $true
         TimeoutSec = 20
     }
@@ -48,6 +50,7 @@ Write-Host "[PASS] category priority settings"
 
 $ticket = Invoke-JsonRequest -Method "POST" -Url "$BaseUrl/api/tickets/submit" -Session $session -Body @{
     email = "smoke-director-feature@example.com"
+    clientName = "Smoke Client"
     phone = "+70000000000"
     category = "network"
     message = "Smoke check ticket without user priority"
@@ -86,7 +89,10 @@ if ($settings.settings.intervalMinutes -ne 60) {
 }
 Write-Host "[PASS] backup settings"
 
-$restore = Invoke-JsonRequest -Method "POST" -Url "$BaseUrl/api/director/backups/$($backup.backup.fileName)/restore" -Session $session -Body @{}
+$restore = Invoke-JsonRequest -Method "POST" -Url "$BaseUrl/api/director/backups/$($backup.backup.fileName)/restore" -Session $session -Body @{
+    password = $DirectorPassword
+    confirmation = "RESTORE"
+}
 if (-not $restore.restore.fileName) {
     throw "backup restore failed"
 }

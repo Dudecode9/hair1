@@ -2,8 +2,9 @@
 set -euo pipefail
 
 BASE_URL="${1:-http://localhost}"
+ORIGIN="$(printf '%s' "$BASE_URL" | sed -E 's#^([^/]+//[^/]+).*$#\1#')"
 DIRECTOR_EMAIL="${DIRECTOR_EMAIL:-director@gmail.com}"
-DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-12345678}"
+DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-change_me_director_password}"
 COOKIE_FILE=".director-feature.cookies"
 
 cleanup() {
@@ -34,6 +35,7 @@ curl_json() {
       -b "$COOKIE_FILE" \
       -c "$COOKIE_FILE" \
       -H "Content-Type: application/json" \
+      -H "Origin: $ORIGIN" \
       -X "$method" \
       -d "$body" \
       "$url"
@@ -42,6 +44,7 @@ curl_json() {
       -b "$COOKIE_FILE" \
       -c "$COOKIE_FILE" \
       -H "Content-Type: application/json" \
+      -H "Origin: $ORIGIN" \
       -X "$method" \
       "$url"
   fi
@@ -50,6 +53,7 @@ curl_json() {
 curl -k -sS -f \
   -c "$COOKIE_FILE" \
   -H "Content-Type: application/json" \
+  -H "Origin: $ORIGIN" \
   -X POST \
   -d "{\"email\":\"$DIRECTOR_EMAIL\",\"password\":\"$DIRECTOR_PASSWORD\"}" \
   "$BASE_URL/api/auth/login/director" > /dev/null
@@ -63,7 +67,7 @@ if [[ -z "$network_priority" ]]; then
 fi
 echo "[PASS] category priority settings"
 
-ticket_response="$(curl_json POST "$BASE_URL/api/tickets/submit" '{"email":"smoke-director-feature@example.com","phone":"+70000000000","category":"network","message":"Smoke check ticket without user priority"}')"
+ticket_response="$(curl_json POST "$BASE_URL/api/tickets/submit" '{"email":"smoke-director-feature@example.com","clientName":"Smoke Client","phone":"+70000000000","category":"network","message":"Smoke check ticket without user priority"}')"
 ticket_id="$(json_number_field "$ticket_response" "id")"
 ticket_priority="$(json_field "$ticket_response" "priority")"
 if [[ -z "$ticket_id" || "$ticket_priority" != "$network_priority" ]]; then
@@ -103,7 +107,7 @@ if [[ "$settings_interval" != "60" ]]; then
 fi
 echo "[PASS] backup settings"
 
-restore_response="$(curl_json POST "$BASE_URL/api/director/backups/$backup_file/restore" '{}')"
+restore_response="$(curl_json POST "$BASE_URL/api/director/backups/$backup_file/restore" "{\"password\":\"$DIRECTOR_PASSWORD\",\"confirmation\":\"RESTORE\"}")"
 restore_file="$(json_field "$restore_response" "fileName")"
 if [[ "$restore_file" != "$backup_file" ]]; then
   echo "[FAIL] backup restore failed" >&2
