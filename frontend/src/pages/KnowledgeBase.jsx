@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import PublicFooter from "../components/PublicFooter";
 import { apiFetch } from "../lib/api";
 import "./HomePage.css";
 
@@ -243,6 +244,8 @@ export default function KnowledgeBase() {
             </div>
           </section>
         ) : null}
+
+        <PublicFooter />
       </div>
     </div>
   );

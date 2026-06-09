@@ -76,8 +76,8 @@ function Restart-Server {
 function Bootstrap-Director {
     Ensure-EnvFile
 
-    $email = Read-Host "Admin/director email"
-    $securePassword = Read-Host "Admin/director password" -AsSecureString
+    $email = Read-Host "Director email"
+    $securePassword = Read-Host "Director password" -AsSecureString
     $passwordPtr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
     $password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPtr)
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPtr)
@@ -114,7 +114,7 @@ function Show-Menu {
         Write-Host "1. Start production server"
         Write-Host "2. Stop production server"
         Write-Host "3. Restart production server"
-        Write-Host "4. Create/update admin + director account"
+        Write-Host "4. Create/update director account"
         Write-Host "5. Refresh status"
         Write-Host "0. Exit"
 

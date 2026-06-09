@@ -1,6 +1,7 @@
 ﻿import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import PublicFooter from "../components/PublicFooter";
 import { hasMedia, mediaLibrary } from "../lib/media";
 import "./HomePage.css";
 
@@ -383,6 +384,8 @@ export default function HomePage() {
             Вход для сотрудников
           </Link>
         </div>
+
+        <PublicFooter />
       </div>
     </div>
   );

@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import PublicFooter from "../components/PublicFooter";
 import { apiFetch } from "../lib/api";
 import { validateTicketForm } from "../utils/validation";
 import "./HomePage.css";
+
+const consentMessage = "Пожалуйста, подтвердите согласие на обработку персональных данных.";
 
 function getErrorMessage(error) {
   const validationError = error?.data?.errors?.[0]?.message;
@@ -12,15 +15,29 @@ function getErrorMessage(error) {
 export default function UserPage() {
   const [clientName, setClientName] = useState("");
   const [phone, setPhone] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [consentError, setConsentError] = useState("");
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
+  function showConsentError() {
+    if (!consentAccepted) {
+      setConsentError(consentMessage);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setSuccess("");
     setError("");
+    setConsentError("");
+
+    if (!consentAccepted) {
+      setConsentError(consentMessage);
+      return;
+    }
 
     const validationError = validateTicketForm({ clientName, phone });
     if (validationError) {
@@ -43,6 +60,7 @@ export default function UserPage() {
       setSuccess("Заявка на запись отправлена. Администратор салона свяжется с клиентом для подтверждения.");
       setClientName("");
       setPhone("");
+      setConsentAccepted(false);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
@@ -67,7 +85,8 @@ export default function UserPage() {
                 <span className="eyebrow">Новая запись</span>
                 <h1>Оставьте номер телефона</h1>
                 <p>
-                  Администратор салона увидит заявку и свяжется с клиентом, чтобы уточнить услугу, время и стоимость.
+                  Администратор салона увидит заявку и свяжется с клиентом,
+                  чтобы уточнить услугу, время и стоимость.
                 </p>
               </div>
             </aside>
@@ -105,13 +124,37 @@ export default function UserPage() {
                   />
                 </div>
 
+                <div className="consent-row">
+                  <input
+                    id="ticket-consent"
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(event) => {
+                      setConsentAccepted(event.target.checked);
+                      if (event.target.checked) {
+                        setConsentError("");
+                      }
+                    }}
+                    disabled={submitting}
+                  />
+                  <span>
+                    <label htmlFor="ticket-consent">
+                      Я согласен(на) на обработку персональных данных и ознакомлен(а) с
+                    </label>{" "}
+                    <Link to="/privacy">Политикой конфиденциальности</Link>
+                  </span>
+                </div>
+
+                {consentError ? <div className="consent-error">{consentError}</div> : null}
                 {success ? <div className="form-message success">{success}</div> : null}
                 {error ? <div className="form-message error">{error}</div> : null}
 
                 <div className="form-actions">
-                  <button type="submit" disabled={submitting} className="primary-button">
-                    {submitting ? "Отправка..." : "Отправить заявку"}
-                  </button>
+                  <span className="submit-consent-guard" onPointerDown={showConsentError}>
+                    <button type="submit" disabled={submitting || !consentAccepted} className="primary-button">
+                      {submitting ? "Отправка..." : "Отправить заявку"}
+                    </button>
+                  </span>
                   <button type="button" onClick={() => navigate("/")} disabled={submitting} className="secondary-button">
                     Назад
                   </button>
@@ -120,6 +163,8 @@ export default function UserPage() {
             </div>
           </div>
         </section>
+
+        <PublicFooter />
       </div>
     </div>
   );

@@ -24,11 +24,24 @@ async function createDirector() {
   if (existing.rowCount > 0 && !allowExisting) {
     throw new Error(`Director already exists: ${existing.rows[0].email}`);
   }
-  if (existing.rowCount > 0 && existing.rows[0].email !== email) {
-    throw new Error(`Director already exists with a different email: ${existing.rows[0].email}`);
-  }
 
   const hashed = await bcrypt.hash(password, 10);
+
+  if (existing.rowCount > 0) {
+    const result = await pool.query(
+      `UPDATE directordev
+       SET email = $1,
+           password = $2,
+           nickname = $3
+       WHERE id = $4
+       RETURNING id, email, nickname`,
+      [email, hashed, nickname, existing.rows[0].id]
+    );
+
+    console.log(`Director ready: ${result.rows[0].email}`);
+    await pool.end();
+    return;
+  }
 
   const result = await pool.query(
     `INSERT INTO directordev (email, password, nickname)

@@ -5,6 +5,8 @@ import AdminDashboard from "./pages/AdminDashboard";
 import UserPage from "./pages/UserPage";
 import DirectorDashboard from "./pages/DirectorDashboard";
 import KnowledgeBase from "./pages/KnowledgeBase";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import Requisites from "./pages/Requisites";
 import ProtectedRoute from "./auth/ProtectedRoute";
 
 function App() {
@@ -30,6 +32,8 @@ function App() {
       />
       <Route path="/user" element={<UserPage />} />
       <Route path="/knowledge" element={<KnowledgeBase />} />
+      <Route path="/privacy" element={<PrivacyPolicy />} />
+      <Route path="/requisites" element={<Requisites />} />
     </Routes>
   );
 }

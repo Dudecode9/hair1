@@ -19,7 +19,24 @@ async function createAdmin() {
     throw new Error("ADMIN_PASSWORD must be at least 8 characters long");
   }
 
+  const existing = await pool.query("SELECT id, email FROM admins ORDER BY id ASC LIMIT 1");
   const hashed = await bcrypt.hash(password, 10);
+
+  if (existing.rowCount > 0) {
+    const result = await pool.query(
+      `UPDATE admins
+       SET email = $1,
+           password = $2,
+           nickname = $3
+       WHERE id = $4
+       RETURNING id, email, nickname`,
+      [email, hashed, nickname, existing.rows[0].id]
+    );
+
+    console.log(`Admin ready: ${result.rows[0].email}`);
+    await pool.end();
+    return;
+  }
 
   const result = await pool.query(
     `INSERT INTO admins (email, password, nickname)

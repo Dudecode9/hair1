@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import PublicFooter from "../components/PublicFooter";
 import { apiFetch } from "../lib/api";
 import { hasMedia, mediaLibrary } from "../lib/media";
 import { validateLoginForm } from "../utils/validation";
@@ -128,6 +129,8 @@ export default function AdminLogin() {
             </div>
           </div>
         </section>
+
+        <PublicFooter />
       </div>
     </div>
   );
