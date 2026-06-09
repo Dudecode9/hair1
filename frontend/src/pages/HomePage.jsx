@@ -324,10 +324,15 @@ export default function HomePage() {
               Пространство,
               <span>созданное для красоты</span>
             </h2>
-            <p className="space-description">
-              Минимализм, комфорт и внимание к деталям.
-              Мы создали пространство, в котором каждая процедура проходит в спокойной и эстетичной атмосфере.
-            </p>
+            <div className="section-note space-note">
+              <h3 className="section-note-title">Пространство, в котором спокойно</h3>
+              <p className="section-note-text">
+                Свет, чистота линий и продуманные детали помогают расслабиться с первых минут визита.
+              </p>
+              <p className="section-note-subtext">
+                Каждая зона салона создана для комфорта клиента и точной работы мастера.
+              </p>
+            </div>
           </div>
 
           <div className="space-gallery" aria-label="Фотографии салона">
@@ -409,10 +414,12 @@ export default function HomePage() {
           </div>
 
           <div className="services-catalog-note">
-            <p>
-              Работаем по предварительной записи. Если вы не уверены в выборе услуги, мастер поможет подобрать
-              оптимальное решение во время консультации.
-            </p>
+            <div className="section-note">
+              <h3 className="section-note-title">Не уверены в выборе услуги?</h3>
+              <p className="section-note-text">
+                Мастер поможет подобрать стрижку, цвет, уход или план восстановления волос во время консультации.
+              </p>
+            </div>
             <Link to="/user" className="services-catalog-action">
               Записаться
             </Link>
@@ -423,9 +430,12 @@ export default function HomePage() {
           <div className="testimonials-intro">
             <p className="testimonials-kicker">ОТЗЫВЫ</p>
             <h2 className="testimonials-title" id="testimonials-title">Что говорят клиенты</h2>
-            <p className="testimonials-description">
-              Мы ценим честную обратную связь и внимательно относимся к каждому визиту.
-            </p>
+            <div className="section-note testimonials-note">
+              <h3 className="section-note-title">Отзывы появляются после проверки</h3>
+              <p className="section-note-text">
+                Мы публикуем только реальные отзывы клиентов после модерации администратором.
+              </p>
+            </div>
           </div>
 
           <div className="testimonials-content">
