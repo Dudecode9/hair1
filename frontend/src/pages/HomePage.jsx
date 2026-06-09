@@ -8,19 +8,19 @@ import "./HomePage.css";
 const salonPhotos = [
   {
     url: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1200&q=85",
-    title: "Reception",
+    title: "Зона ожидания",
   },
   {
     url: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=1200&q=85",
-    title: "Hair zone",
+    title: "Парикмахерский зал",
   },
   {
     url: "https://images.unsplash.com/photo-1610992015732-2449b76344bc?auto=format&fit=crop&w=1200&q=85",
-    title: "Nail studio",
+    title: "Маникюрный кабинет",
   },
   {
     url: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=1200&q=85",
-    title: "Beauty room",
+    title: "Косметологический кабинет",
   },
 ];
 
@@ -224,6 +224,12 @@ export default function HomePage() {
     showPreviousPhoto();
   };
 
+  const handleLightboxBackdropClick = (event) => {
+    if (event.target === event.currentTarget) {
+      closeLightbox();
+    }
+  };
+
   return (
     <div className="home-page">
       <div className="home-shell">
@@ -264,11 +270,14 @@ export default function HomePage() {
 
         <section className="space-section" aria-labelledby="space-title">
           <div className="space-header">
-            <p className="space-kicker">02 — INTERIOR</p>
-            <h2 className="space-title" id="space-title">OUR SPACE</h2>
+            <p className="space-kicker">ИНТЕРЬЕР</p>
+            <h2 className="space-title" id="space-title">
+              Пространство,
+              <span>созданное для красоты</span>
+            </h2>
             <p className="space-description">
-              Мы создали пространство, где минимализм, чистота линий и внимание к деталям формируют особую атмосферу.
-              Здесь каждый визит становится спокойным эстетичным ритуалом.
+              Минимализм, комфорт и внимание к деталям.
+              Мы создали пространство, в котором каждая процедура проходит в спокойной и эстетичной атмосфере.
             </p>
           </div>
 
@@ -281,16 +290,18 @@ export default function HomePage() {
                 onClick={() => setActivePhotoIndex(index)}
                 aria-label={`Открыть фото ${photo.title}`}
               >
-                <img className="space-photo" src={photo.url} alt={photo.title} />
+                <span className="space-photo-frame">
+                  <img className="space-photo" src={photo.url} alt={photo.title} />
+                </span>
                 <span className="space-photo-caption">
-                  {String(index + 1).padStart(2, "0")} / {photo.title}
+                  {String(index + 1).padStart(2, "0")} — {photo.title}
                 </span>
               </button>
             ))}
           </div>
 
-          <button className="space-view-all" type="button">
-            VIEW ALL PHOTOS
+          <button className="space-view-all" type="button" onClick={() => setActivePhotoIndex(0)}>
+            Смотреть все фотографии
           </button>
         </section>
 
@@ -300,6 +311,7 @@ export default function HomePage() {
             role="dialog"
             aria-modal="true"
             aria-label="Просмотр фото салона"
+            onClick={handleLightboxBackdropClick}
             onTouchStart={handleLightboxTouchStart}
             onTouchEnd={handleLightboxTouchEnd}
           >
@@ -324,23 +336,37 @@ export default function HomePage() {
           </div>
         )}
 
-        <section className="section" id="services">
-          <div className="section-header">
-            <p className="section-kicker">Услуги</p>
-            <h2 className="section-title">Ключевые услуги салона в понятном формате</h2>
+        <section className="services-catalog" id="services" aria-labelledby="services-title">
+          <div className="services-catalog-intro">
+            <p className="services-catalog-kicker">УСЛУГИ</p>
+            <h2 className="services-catalog-title" id="services-title">Услуги салона</h2>
+            <p className="services-catalog-description">Ключевые услуги салона в понятном формате</p>
           </div>
-          <div className="service-grid">
+
+          <div className="services-catalog-list">
             {services.map((service) => (
-              <article key={service.title} className="service-card">
-                <h3 className="service-title">{service.title}</h3>
-                <p className="service-text">{service.text}</p>
-                <ul className="service-list">
+              <article key={service.title} className="services-catalog-item">
+                <div className="services-catalog-copy">
+                  <h3 className="services-catalog-name">{service.title}</h3>
+                  <p className="services-catalog-text">{service.text}</p>
+                </div>
+                <ul className="services-catalog-tags" aria-label={`Характеристики услуги ${service.title}`}>
                   {service.points.map((point) => (
                     <li key={point}>{point}</li>
                   ))}
                 </ul>
               </article>
             ))}
+          </div>
+
+          <div className="services-catalog-note">
+            <p>
+              Работаем по предварительной записи. Если вы не уверены в выборе услуги, мастер поможет подобрать
+              оптимальное решение во время консультации.
+            </p>
+            <Link to="/user" className="services-catalog-action">
+              Записаться
+            </Link>
           </div>
         </section>
 

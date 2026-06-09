@@ -240,17 +240,19 @@ a {
 .space-section {
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  padding: 108px max(20px, calc((100vw - var(--container)) / 2)) 112px;
+  padding: 68px max(48px, calc((100vw - var(--container)) / 2)) 72px;
   background: #000;
   color: #fff;
 }
 
 .space-header {
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(320px, 0.58fr);
-  gap: 42px;
-  align-items: end;
-  margin-bottom: 52px;
+  grid-template-columns: minmax(0, 0.9fr) minmax(320px, 0.58fr);
+  gap: 32px;
+  align-items: start;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .space-kicker,
@@ -263,7 +265,7 @@ a {
 
 .space-kicker {
   grid-column: 1 / -1;
-  margin: 0 0 -18px;
+  margin: 0;
   color: #888;
   font-size: 0.72rem;
   font-weight: 700;
@@ -276,49 +278,57 @@ a {
   margin: 0;
   color: #fff;
   font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
-  font-size: clamp(4.6rem, 9vw, 8.4rem);
+  font-size: clamp(2.7rem, 5vw, 5rem);
   font-weight: 700;
   letter-spacing: 0;
-  line-height: 0.9;
+  line-height: 0.98;
+}
+
+.space-title span {
+  display: block;
 }
 
 .space-description {
-  max-width: 520px;
+  max-width: 430px;
   margin: 0;
   color: #888;
-  font-size: 1rem;
-  line-height: 1.82;
+  font-size: 0.98rem;
+  line-height: 1.64;
 }
 
 .space-gallery {
   display: grid;
-  grid-template-columns: 1.25fr 0.78fr 0.78fr;
-  grid-template-rows: 270px 270px;
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .space-photo-card {
-  position: relative;
   min-width: 0;
   min-height: 0;
   padding: 0;
-  overflow: hidden;
   border: 0;
-  border-radius: 2px;
-  background: #111;
+  background: transparent;
   color: #fff;
   cursor: pointer;
+  display: grid;
+  gap: 10px;
+  text-align: left;
 }
 
-.space-photo-card:first-child {
-  grid-row: span 2;
+.space-photo-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #111;
+  aspect-ratio: 4 / 5;
 }
 
-.space-photo-card::after {
+.space-photo-frame::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 35%, rgba(0, 0, 0, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02) 28%, rgba(0, 0, 0, 0.42) 100%);
   pointer-events: none;
 }
 
@@ -338,15 +348,11 @@ a {
 }
 
 .space-photo-caption {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: 1;
-  color: #fff;
-  font-size: 0.68rem;
+  color: #888;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
   text-transform: uppercase;
 }
 
@@ -354,24 +360,27 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  margin-top: 34px;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid #888;
+  min-height: 50px;
+  margin-top: 28px;
+  padding: 0 22px;
+  border: 1px solid #fff;
   background: transparent;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.08em;
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
+  text-transform: none;
 }
 
 .space-view-all:hover,
-.space-view-all:focus-visible {
+.space-view-all:focus-visible,
+.space-view-all:active {
+  background: #fff;
   border-color: #fff;
+  color: #000;
 }
 
 .space-lightbox {
@@ -454,6 +463,158 @@ a {
   letter-spacing: 0.16em;
   line-height: 1;
   text-transform: uppercase;
+}
+
+.services-catalog {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding: 72px max(48px, calc((100vw - var(--container)) / 2));
+  background: #111;
+  color: #fff;
+  display: grid;
+  grid-template-columns: minmax(240px, 0.34fr) minmax(0, 1fr);
+  gap: 44px;
+}
+
+.services-catalog-intro {
+  position: sticky;
+  top: 28px;
+  align-self: start;
+  display: grid;
+  gap: 14px;
+}
+
+.services-catalog-kicker,
+.services-catalog-description,
+.services-catalog-text,
+.services-catalog-tags,
+.services-catalog-note,
+.services-catalog-action {
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+
+.services-catalog-kicker {
+  margin: 0;
+  color: #888;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  line-height: 1;
+}
+
+.services-catalog-title {
+  margin: 0;
+  color: #fff;
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(2.6rem, 4.4vw, 4.9rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 0.98;
+}
+
+.services-catalog-description {
+  max-width: 280px;
+  margin: 0;
+  color: #888;
+  font-size: 0.98rem;
+  line-height: 1.56;
+}
+
+.services-catalog-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.services-catalog-item {
+  min-width: 0;
+  padding: 20px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: #111;
+  transition: background 0.18s ease;
+}
+
+.services-catalog-item:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.services-catalog-name {
+  margin: 0;
+  color: #fff;
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+}
+
+.services-catalog-text {
+  margin: 10px 0 0;
+  color: #888;
+  font-size: 0.9rem;
+  line-height: 1.52;
+}
+
+.services-catalog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.services-catalog-tags li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.services-catalog-note {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.services-catalog-note p {
+  max-width: 780px;
+  margin: 0;
+  color: #888;
+  font-size: 0.94rem;
+  line-height: 1.58;
+}
+
+.services-catalog-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid #fff;
+  background: transparent;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.services-catalog-action:hover,
+.services-catalog-action:focus-visible {
+  background: #fff;
+  color: #000;
 }
 
 .home-header,
@@ -1410,72 +1571,70 @@ a {
 
   .space-section {
     margin-left: -10px;
-    padding: 72px 0 78px;
+    padding: 40px 20px 44px;
     overflow: hidden;
   }
 
   .space-header {
     display: block;
-    margin-bottom: 34px;
-    padding: 0 20px;
+    margin-bottom: 18px;
+    padding: 0 0 18px;
   }
 
   .space-kicker {
-    margin: 0 0 18px;
+    margin: 0 0 14px;
     font-size: 0.66rem;
     letter-spacing: 0.24em;
   }
 
   .space-title {
-    max-width: 320px;
-    font-size: clamp(3rem, 15vw, 4rem);
-    line-height: 0.92;
+    max-width: 330px;
+    font-size: clamp(2rem, 8.8vw, 2.35rem);
+    line-height: 1;
   }
 
   .space-description {
-    max-width: 330px;
-    margin-top: 22px;
-    font-size: 0.94rem;
-    line-height: 1.75;
+    max-width: 340px;
+    margin-top: 12px;
+    font-size: 0.9rem;
+    line-height: 1.48;
   }
 
   .space-gallery {
-    display: flex;
-    grid-template-columns: none;
-    grid-template-rows: none;
-    gap: 14px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 0 20px 6px;
-    scroll-padding-left: 20px;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-
-  .space-gallery::-webkit-scrollbar {
-    display: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    padding: 0;
+    scroll-snap-type: none;
   }
 
   .space-photo-card,
-  .space-photo-card:first-child {
-    flex: 0 0 78vw;
-    width: 78vw;
-    height: 420px;
+  .space-photo-card:first-child,
+  .space-photo-card:not(:first-child) {
+    width: auto;
+    height: auto;
+    min-height: 0;
     grid-row: auto;
-    scroll-snap-align: start;
+    gap: 7px;
+  }
+
+  .space-photo-frame {
+    aspect-ratio: 4 / 5;
   }
 
   .space-photo-caption {
-    left: 16px;
-    bottom: 16px;
-    color: #fff;
-    font-size: 0.64rem;
+    color: #888;
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    line-height: 1.28;
   }
 
   .space-view-all {
-    margin: 28px 20px 0;
+    width: 100%;
+    margin: 16px 0 0;
     min-height: 48px;
+    font-size: 0.76rem;
   }
 
   .space-lightbox {
@@ -1522,6 +1681,77 @@ a {
     font-size: 0.66rem;
     text-align: center;
     transform: translateX(-50%);
+  }
+
+  .services-catalog {
+    margin-left: -10px;
+    padding: 52px 20px;
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .services-catalog-intro {
+    position: static;
+    gap: 10px;
+  }
+
+  .services-catalog-kicker {
+    font-size: 0.66rem;
+    letter-spacing: 0.24em;
+  }
+
+  .services-catalog-title {
+    font-size: clamp(2.15rem, 10vw, 2.7rem);
+  }
+
+  .services-catalog-description {
+    max-width: 320px;
+    font-size: 0.92rem;
+  }
+
+  .services-catalog-list {
+    grid-template-columns: 1fr;
+  }
+
+  .services-catalog-item {
+    padding: 16px 0;
+    border-right: 0;
+    background: transparent;
+  }
+
+  .services-catalog-name {
+    font-size: 1.1rem;
+  }
+
+  .services-catalog-text {
+    margin-top: 8px;
+    font-size: 0.86rem;
+    line-height: 1.48;
+  }
+
+  .services-catalog-tags {
+    margin-top: 10px;
+  }
+
+  .services-catalog-tags li {
+    min-height: 24px;
+    padding: 0 9px;
+    font-size: 0.64rem;
+  }
+
+  .services-catalog-note {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding-top: 20px;
+  }
+
+  .services-catalog-note p {
+    font-size: 0.86rem;
+  }
+
+  .services-catalog-action {
+    width: 100%;
+    min-height: 46px;
   }
 
   .home-header,
