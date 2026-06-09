@@ -117,18 +117,14 @@ const portfolioItems = [
   "Консультация образа",
 ];
 
+// Временные отзывы для frontend-заготовки.
+// Позже этот массив будет заменён данными из базы после модерации в админ-панели.
 const reviews = [
   {
-    title: "Аккуратная запись",
-    text: "Очень понравилась стрижка и внимательное отношение мастера. Удобно, что можно записаться заранее.",
-  },
-  {
-    title: "Точный цвет",
-    text: "После окрашивания волосы выглядят ухоженно, а цвет получился именно таким, как я хотела.",
-  },
-  {
-    title: "Понятный выбор",
-    text: "Сайт сразу показывает услуги, мастеров и атмосферу салона — легко выбрать и записаться.",
+    name: "Алина",
+    text: "Спасибо, Лиана!! Всё понравилось 🤍🤍",
+    service: "Стрижка и уход",
+    date: "Недавно",
   },
 ];
 
@@ -137,11 +133,20 @@ export default function HomePage() {
   const navigate = useNavigate();
   const heroMedia = mediaLibrary.home.hero;
   const [activePhotoIndex, setActivePhotoIndex] = useState(null);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [reviewForm, setReviewForm] = useState({ name: "", service: "", text: "" });
+  const [reviewError, setReviewError] = useState("");
+  const [isReviewSubmitted, setIsReviewSubmitted] = useState(false);
   const touchStartX = useRef(null);
   const isLightboxOpen = activePhotoIndex !== null;
 
   const closeLightbox = useCallback(() => {
     setActivePhotoIndex(null);
+  }, []);
+
+  const closeReviewModal = useCallback(() => {
+    setIsReviewModalOpen(false);
+    setReviewError("");
   }, []);
 
   const showPreviousPhoto = useCallback(() => {
@@ -200,6 +205,24 @@ export default function HomePage() {
     };
   }, [closeLightbox, isLightboxOpen, showNextPhoto, showPreviousPhoto]);
 
+  useEffect(() => {
+    if (!isReviewModalOpen) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        closeReviewModal();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [closeReviewModal, isReviewModalOpen]);
+
   const handleLightboxTouchStart = (event) => {
     touchStartX.current = event.touches[0].clientX;
   };
@@ -228,6 +251,32 @@ export default function HomePage() {
     if (event.target === event.currentTarget) {
       closeLightbox();
     }
+  };
+
+  const handleReviewBackdropClick = (event) => {
+    if (event.target === event.currentTarget) {
+      closeReviewModal();
+    }
+  };
+
+  const handleReviewFieldChange = (event) => {
+    const { name, value } = event.target;
+    setReviewForm((currentForm) => ({ ...currentForm, [name]: value }));
+    setReviewError("");
+  };
+
+  const handleReviewSubmit = (event) => {
+    event.preventDefault();
+
+    if (!reviewForm.name.trim() || !reviewForm.text.trim()) {
+      setReviewError("Заполните имя и текст отзыва.");
+      return;
+    }
+
+    // Пока отзыв не отправляется на backend.
+    // После подключения базы здесь будет запрос на отправку отзыва на модерацию.
+    setIsReviewSubmitted(true);
+    setReviewError("");
   };
 
   return (
@@ -370,118 +419,110 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="section">
-          <article className="story-card">
-            <div className="story-copy">
-              <p className="section-kicker">Атмосфера</p>
-              <h2 className="section-title">Атмосфера салона на сайте</h2>
-              <p className="story-text">
-                Добавьте фото интерьера, команды или выполненной работы, чтобы клиент заранее почувствовал стиль вашего пространства.
-              </p>
-              <ul className="note-list">
-                <li>Фото интерьера помогает показать настроение салона.</li>
-                <li>Портрет мастера делает запись более личной.</li>
-                <li>Результаты работ помогают клиенту быстрее принять решение.</li>
-              </ul>
+        <section className="testimonials-section" aria-labelledby="testimonials-title">
+          <div className="testimonials-intro">
+            <p className="testimonials-kicker">ОТЗЫВЫ</p>
+            <h2 className="testimonials-title" id="testimonials-title">Что говорят клиенты</h2>
+            <p className="testimonials-description">
+              Мы ценим честную обратную связь и внимательно относимся к каждому визиту.
+            </p>
+          </div>
+
+          <div className="testimonials-content">
+            <div className="testimonials-list">
+              {reviews.map((review) => (
+                <article key={`${review.name}-${review.service}`} className="testimonial-card">
+                  <span className="testimonial-quote" aria-hidden="true">“</span>
+                  <div className="testimonial-header">
+                    <h3 className="testimonial-name">{review.name}</h3>
+                    <p className="testimonial-meta">{review.service} · {review.date}</p>
+                  </div>
+                  <p className="testimonial-text">{review.text}</p>
+                </article>
+              ))}
             </div>
-            <div className="story-photo-wrap">
-              {hasMedia(heroMedia.url) ? (
-                <img className="story-photo" src={heroMedia.url} alt="Фото интерьера салона или результата работы" />
-              ) : (
-                <div className="photo-fallback">
-                  <span className="photo-label">Фото салона</span>
-                  <strong>Интерьер, мастер или результат</strong>
-                  <span>Здесь можно разместить фотографию, которая передает стиль пространства.</span>
+
+            <div className="testimonials-actions">
+              <button
+                className="testimonial-open-button"
+                type="button"
+                onClick={() => {
+                  setIsReviewModalOpen(true);
+                  setIsReviewSubmitted(false);
+                  setReviewError("");
+                }}
+              >
+                Оставить отзыв
+              </button>
+              <p>Новые отзывы будут появляться после проверки администратором.</p>
+            </div>
+          </div>
+        </section>
+
+        {isReviewModalOpen && (
+          <div
+            className="review-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="review-modal-title"
+            onClick={handleReviewBackdropClick}
+          >
+            <div className="review-modal-panel">
+              <div className="review-modal-header">
+                <div>
+                  <h2 id="review-modal-title">Оставить отзыв</h2>
+                  <p>Ваш отзыв будет отправлен</p>
                 </div>
+                <button className="review-modal-close" type="button" onClick={closeReviewModal}>
+                  Закрыть
+                </button>
+              </div>
+
+              {isReviewSubmitted ? (
+                <div className="review-modal-success">
+                  <strong>Спасибо! Ваш отзыв отправлен на модерацию.</strong>
+                  <p>После подключения базы данных администратор сможет принять и опубликовать отзыв.</p>
+                </div>
+              ) : (
+                <form className="review-form" onSubmit={handleReviewSubmit}>
+                  <label className="review-form-row">
+                    <span>Имя</span>
+                    <input
+                      name="name"
+                      type="text"
+                      value={reviewForm.name}
+                      onChange={handleReviewFieldChange}
+                      placeholder="Ваше имя"
+                    />
+                  </label>
+                  <label className="review-form-row">
+                    <span>Услуга</span>
+                    <input
+                      name="service"
+                      type="text"
+                      value={reviewForm.service}
+                      onChange={handleReviewFieldChange}
+                      placeholder="Например, стрижка или окрашивание"
+                    />
+                  </label>
+                  <label className="review-form-row">
+                    <span>Отзыв</span>
+                    <textarea
+                      name="text"
+                      value={reviewForm.text}
+                      onChange={handleReviewFieldChange}
+                      placeholder="Расскажите, как прошёл ваш визит"
+                    />
+                  </label>
+                  {reviewError && <p className="review-form-error">{reviewError}</p>}
+                  <button className="review-submit-button" type="submit">
+                    Отправить отзыв
+                  </button>
+                </form>
               )}
             </div>
-          </article>
-        </section>
-
-        <section className="section">
-          <div className="section-header">
-            <p className="section-kicker">Мастера</p>
-            <h2 className="section-title">Команда, которой клиент может доверять</h2>
           </div>
-          <div className="service-grid">
-            {masters.map((master) => (
-              <article key={master.name} className="service-card">
-                <span className="card-index">{master.name.slice(0, 1)}</span>
-                <h3 className="service-title">{master.name}</h3>
-                <p className="card-meta">{master.role}</p>
-                <p className="service-text">{master.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="section-header">
-            <p className="section-kicker">Портфолио</p>
-            <h2 className="section-title">Примеры работ можно показать прямо на сайте</h2>
-          </div>
-          <div className="feature-grid">
-            {portfolioItems.map((item, index) => (
-              <article key={item} className="content-card">
-                <span className="card-index">{String(index + 1).padStart(2, "0")}</span>
-                <h3 className="card-title">{item}</h3>
-                <p className="card-text">Место для фото работы, короткой подписи и результата, который увидит клиент.</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="section-header">
-            <p className="section-kicker">Как проходит запись</p>
-            <h2 className="section-title">Клиентский путь остается простым и понятным</h2>
-          </div>
-          <div className="timeline">
-            {workflow.map((item) => (
-              <article key={item.step} className="timeline-item">
-                <span className="timeline-step">{item.step}</span>
-                <h3 className="timeline-title">{item.title}</h3>
-                <p className="timeline-text">{item.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="section-header">
-            <p className="section-kicker">Отзывы</p>
-            <h2 className="section-title">Блок доверия для новых клиентов</h2>
-          </div>
-          <div className="review-grid">
-            {reviews.map((review) => (
-              <article key={review.title} className="review-card">
-                <h3 className="review-title">{review.title}</h3>
-                <p className="review-text">{review.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="cta-panel">
-          <div>
-            <h2 className="cta-title">Сайт, который помогает салону выглядеть профессионально</h2>
-            <p className="cta-text">Покажите услуги, мастеров и работы так, чтобы клиент захотел записаться.</p>
-          </div>
-          <div className="cta-actions">
-            <Link to="/user" className="primary-button">
-              Оставить заявку
-            </Link>
-            <Link to="/knowledge" className="secondary-button">
-              Выбрать услугу
-            </Link>
-          </div>
-        </section>
-
-        <div style={{ display: "flex", justifyContent: "flex-end", margin: "-30px 0 34px" }}>
-          <Link to="/admin-login" className="public-back-link" style={{ fontSize: "0.86rem", opacity: 0.62 }}>
-            Вход для сотрудников
-          </Link>
-        </div>
+        )}
 
         <PublicFooter />
       </div>
