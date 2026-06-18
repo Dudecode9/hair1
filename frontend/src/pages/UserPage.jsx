@@ -57,7 +57,7 @@ export default function UserPage() {
         },
         skipRefresh: true,
       });
-      setSuccess("Заявка на запись отправлена. Администратор салона свяжется с клиентом для подтверждения.");
+      setSuccess("Заявка на запись отправлена. Администратор салона свяжется с вами для подтверждения.");
       setClientName("");
       setPhone("");
       setConsentAccepted(false);
@@ -84,16 +84,13 @@ export default function UserPage() {
               <div className="public-aside-content">
                 <span className="eyebrow">Новая запись</span>
                 <h1>Оставьте номер телефона</h1>
-                <p>
-                  Администратор салона увидит заявку и свяжется с клиентом,
-                  чтобы уточнить услугу, время и стоимость.
-                </p>
+                <p>Администратор салона увидит заявку и свяжется с вами, чтобы уточнить услугу, время и детали визита.</p>
               </div>
             </aside>
 
             <div className="public-content">
               <h2>Записаться в салон</h2>
-              <p>Укажите имя и номер телефона. Остальные детали администратор заполнит при обработке заявки.</p>
+              <p>Укажите имя и номер телефона. Остальные детали администратор уточнит при обработке заявки.</p>
 
               <form onSubmit={handleSubmit} className="public-form">
                 <div className="form-row">

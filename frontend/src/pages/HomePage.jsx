@@ -24,6 +24,21 @@ const salonPhotos = [
   },
 ];
 
+const heroContacts = [
+  {
+    title: "Телеграм-канал",
+    url: "https://t.me/example",
+  },
+  {
+    title: "WhatsApp",
+    url: "https://wa.me/79999999999",
+  },
+  {
+    title: "Электронная почта",
+    url: "mailto:example@mail.ru",
+  },
+];
+
 const services = [
   {
     title: "Женские стрижки",
@@ -291,8 +306,8 @@ export default function HomePage() {
           <div className="editorial-hero-overlay" />
 
           <header className="editorial-nav">
-            <Link to="/" className="editorial-logo" aria-label="MONO BEAUTY">
-              MONO BEAUTY
+            <Link to="/" className="editorial-logo" aria-label="Восточные красоты">
+              Восточные красоты
             </Link>
             <button className="editorial-menu-button" type="button" aria-label="Открыть меню">
               <span />
@@ -301,15 +316,40 @@ export default function HomePage() {
           </header>
 
           <div className="editorial-hero-content">
-            <p className="editorial-kicker">BEAUTY STUDIO</p>
-            <h1 className="editorial-title">
-              TIMELESS
-              <span>BEAUTY</span>
-            </h1>
-            <p className="editorial-subtitle">Маникюр • Волосы • Косметология</p>
-            <Link to="/user" className="editorial-cta">
-              ЗАПИСАТЬСЯ
-            </Link>
+            <div className="editorial-hero-main">
+              <p className="editorial-kicker">САЛОН-ПАРИКМАХЕРСКАЯ</p>
+              <h1 className="editorial-title">
+                Восточные
+                <span>красоты</span>
+              </h1>
+              <p className="editorial-subtitle">
+                Женские, мужские и детские стрижки. Окрашивание, укладки и профессиональный уход за волосами.
+              </p>
+              <Link to="/user" className="editorial-cta">
+                Записаться
+              </Link>
+            </div>
+
+            <div className="editorial-hero-info" aria-label="Информация о салоне">
+              <article className="hero-info-panel">
+                <p className="hero-info-label">Адрес</p>
+                <p className="hero-address">
+                  микрорайон Высокие Жаворонки, 6,
+                  <span>деревня Малые Вязёмы</span>
+                </p>
+              </article>
+
+              <article className="hero-info-panel hero-contacts-panel">
+                <p className="hero-info-label">Связаться с нами</p>
+                <div className="hero-contact-links">
+                  {heroContacts.map((contact) => (
+                    <a key={contact.title} href={contact.url} className="hero-contact-link">
+                      {contact.title}
+                    </a>
+                  ))}
+                </div>
+              </article>
+            </div>
           </div>
 
           <div className="editorial-scroll-cue" aria-hidden="true">

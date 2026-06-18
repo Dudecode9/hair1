@@ -2,14 +2,14 @@ import { Link } from "react-router-dom";
 import PublicFooter from "../components/PublicFooter";
 import "./HomePage.css";
 
-// TODO: замените placeholders на реальные реквизиты ИП или ООО перед коммерческим запуском.
 const requisites = [
-  { label: "Название организации / ИП", value: "ИП «Название салона»" },
+  { label: "Название салона", value: "Восточные красоты" },
+  { label: "Юридическое лицо / ИП", value: "ИП «Название будет добавлено»" },
   { label: "ИНН", value: "000000000000" },
   { label: "ОГРН / ОГРНИП", value: "000000000000000" },
-  { label: "Адрес", value: "Адрес салона будет добавлен после подтверждения реквизитов" },
-  { label: "Телефон", value: "+7 (000) 000-00-00" },
-  { label: "Email", value: "hello@pahannurik.space" },
+  { label: "Адрес", value: "микрорайон Высокие Жаворонки, 6, деревня Малые Вязёмы" },
+  { label: "Телефон", value: "+7 (999) 999-99-99" },
+  { label: "Email", value: "example@mail.ru" },
 ];
 
 export default function Requisites() {
@@ -27,15 +27,15 @@ export default function Requisites() {
           <span className="eyebrow">Доверие и прозрачность</span>
           <h1>Реквизиты</h1>
           <p>
-            Здесь размещаются данные организации или индивидуального предпринимателя,
-            который оказывает услуги салона и обрабатывает заявки клиентов.
+            Здесь размещаются данные организации или индивидуального предпринимателя, который оказывает услуги салона
+            и обрабатывает заявки клиентов.
           </p>
         </section>
 
         <section className="requisites-card">
           <div className="requisites-card-header">
             <h2>Данные салона</h2>
-            <p>Перед реальным запуском замените значения на актуальные юридические реквизиты.</p>
+            <p>Перед реальным запуском замените временные значения на актуальные юридические реквизиты.</p>
           </div>
           <dl className="requisites-list">
             {requisites.map((item) => (

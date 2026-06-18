@@ -13,11 +13,25 @@ import {
 import { createAuditLog } from "../services/auditLogService.js";
 import { getRequestMeta } from "../utils/requestContext.js";
 
+function areTicketSubmissionsDisabled() {
+  return process.env.DISABLE_TICKET_SUBMISSIONS === "true";
+}
+
 export async function submitTicket(req, res) {
   const { email, clientName, phone, message, category } = req.validated?.body || req.body;
   const { ip, userAgent } = getRequestMeta(req);
 
   try {
+    if (areTicketSubmissionsDisabled()) {
+      return res.json({
+        success: true,
+        ticket: {
+          id: null,
+          status: "accepted",
+        },
+      });
+    }
+
     const ticket = await createTicket(email, clientName, phone, message, category);
     await createAuditLog({
       category: "audit",
