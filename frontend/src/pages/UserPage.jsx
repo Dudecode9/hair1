@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import PublicFooter from "../components/PublicFooter";
 import { apiFetch } from "../lib/api";
@@ -12,9 +12,19 @@ function getErrorMessage(error) {
   return validationError || error?.message || "Не удалось отправить заявку";
 }
 
+function formatServicePrice(price) {
+  return price === null || price === undefined
+    ? "цена по консультации"
+    : `${Number(price).toLocaleString("ru-RU")} ₽`;
+}
+
 export default function UserPage() {
   const [clientName, setClientName] = useState("");
   const [phone, setPhone] = useState("");
+  const [serviceId, setServiceId] = useState("");
+  const [services, setServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState("");
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [consentError, setConsentError] = useState("");
   const [success, setSuccess] = useState("");
@@ -22,14 +32,40 @@ export default function UserPage() {
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    let isCurrent = true;
+
+    apiFetch("/api/services", { skipRefresh: true })
+      .then((data) => {
+        if (isCurrent) {
+          setServices(data.services || []);
+          setServicesError("");
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setServicesError("Не удалось загрузить список услуг. Попробуйте обновить страницу.");
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setServicesLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
   function showConsentError() {
     if (!consentAccepted) {
       setConsentError(consentMessage);
     }
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+  async function handleSubmit(event) {
+    event.preventDefault();
     setSuccess("");
     setError("");
     setConsentError("");
@@ -39,7 +75,7 @@ export default function UserPage() {
       return;
     }
 
-    const validationError = validateTicketForm({ clientName, phone });
+    const validationError = validateTicketForm({ clientName, phone, serviceId });
     if (validationError) {
       setError(validationError);
       return;
@@ -52,14 +88,15 @@ export default function UserPage() {
         body: {
           clientName: clientName.trim(),
           phone: phone.trim(),
-          category: "access",
+          serviceId: Number(serviceId),
           message: "Клиент оставил номер телефона для записи в салон.",
         },
         skipRefresh: true,
       });
-      setSuccess("Заявка на запись отправлена. Администратор салона свяжется с вами для подтверждения.");
+      setSuccess("Заявка отправлена. Администратор салона свяжется с вами для подтверждения.");
       setClientName("");
       setPhone("");
+      setServiceId("");
       setConsentAccepted(false);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -67,6 +104,8 @@ export default function UserPage() {
       setSubmitting(false);
     }
   }
+
+  const formUnavailable = servicesLoading || Boolean(servicesError) || services.length === 0;
 
   return (
     <div className="public-page">
@@ -83,16 +122,44 @@ export default function UserPage() {
             <aside className="public-aside">
               <div className="public-aside-content">
                 <span className="eyebrow">Новая запись</span>
-                <h1>Оставьте номер телефона</h1>
-                <p>Администратор салона увидит заявку и свяжется с вами, чтобы уточнить услугу, время и детали визита.</p>
+                <h1>Выберите услугу и оставьте номер</h1>
+                <p>Администратор увидит выбранную услугу и свяжется с вами, чтобы уточнить время и детали визита.</p>
               </div>
             </aside>
 
             <div className="public-content">
               <h2>Записаться в салон</h2>
-              <p>Укажите имя и номер телефона. Остальные детали администратор уточнит при обработке заявки.</p>
+              <p>Укажите услугу, имя и номер телефона. Остальные детали администратор уточнит при обработке заявки.</p>
 
               <form onSubmit={handleSubmit} className="public-form">
+                <div className="form-row">
+                  <label htmlFor="ticket-service">Услуга</label>
+                  <select
+                    id="ticket-service"
+                    value={serviceId}
+                    onChange={(event) => {
+                      setServiceId(event.target.value);
+                      setError("");
+                    }}
+                    disabled={submitting || formUnavailable}
+                    className="form-input"
+                  >
+                    <option value="">
+                      {servicesLoading
+                        ? "Загрузка услуг…"
+                        : services.length === 0
+                          ? "Доступных услуг пока нет"
+                          : "Выберите услугу"}
+                    </option>
+                    {services.map((service) => (
+                      <option key={service.id} value={service.id}>
+                        {service.name} — {formatServicePrice(service.price)}
+                      </option>
+                    ))}
+                  </select>
+                  {servicesError ? <div className="form-message error">{servicesError}</div> : null}
+                </div>
+
                 <div className="form-row">
                   <label htmlFor="ticket-name">Имя</label>
                   <input
@@ -101,7 +168,7 @@ export default function UserPage() {
                     maxLength={120}
                     placeholder="Как к вам обращаться"
                     value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
+                    onChange={(event) => setClientName(event.target.value)}
                     disabled={submitting}
                     className="form-input"
                   />
@@ -115,7 +182,7 @@ export default function UserPage() {
                     maxLength={30}
                     placeholder="+7 (999) 123-45-67"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(event) => setPhone(event.target.value)}
                     disabled={submitting}
                     className="form-input"
                   />
@@ -148,7 +215,11 @@ export default function UserPage() {
 
                 <div className="form-actions">
                   <span className="submit-consent-guard" onPointerDown={showConsentError}>
-                    <button type="submit" disabled={submitting || !consentAccepted} className="primary-button">
+                    <button
+                      type="submit"
+                      disabled={submitting || !consentAccepted || formUnavailable}
+                      className="primary-button"
+                    >
                       {submitting ? "Отправка..." : "Отправить заявку"}
                     </button>
                   </span>

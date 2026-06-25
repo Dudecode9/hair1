@@ -18,7 +18,7 @@ function areTicketSubmissionsDisabled() {
 }
 
 export async function submitTicket(req, res) {
-  const { email, clientName, phone, message, category } = req.validated?.body || req.body;
+  const { email, clientName, phone, serviceId, message, category } = req.validated?.body || req.body;
   const { ip, userAgent } = getRequestMeta(req);
 
   try {
@@ -32,7 +32,7 @@ export async function submitTicket(req, res) {
       });
     }
 
-    const ticket = await createTicket(email, clientName, phone, message, category);
+    const ticket = await createTicket(email, clientName, phone, serviceId, message, category);
     await createAuditLog({
       category: "audit",
       eventType: "ticket.created",
@@ -47,13 +47,19 @@ export async function submitTicket(req, res) {
         clientName: ticket.client_name,
         status: ticket.status,
         category: ticket.category,
+        serviceId: ticket.service_id,
+        serviceName: ticket.service_name,
         priority: ticket.priority,
         slaDueAt: ticket.sla_due_at,
       },
     });
     res.json({ success: true, ticket });
-  } catch {
-    res.status(500).json({ success: false, message: "Failed to submit ticket" });
+  } catch (error) {
+    const status = error.code === "SERVICE_UNAVAILABLE" ? 400 : 500;
+    res.status(status).json({
+      success: false,
+      message: status === 400 ? error.message : "Failed to submit ticket",
+    });
   }
 }
 

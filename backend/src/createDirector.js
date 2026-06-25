@@ -22,7 +22,9 @@ async function createDirector() {
 
   const existing = await pool.query("SELECT id, email FROM directordev ORDER BY id ASC LIMIT 1");
   if (existing.rowCount > 0 && !allowExisting) {
-    throw new Error(`Director already exists: ${existing.rows[0].email}`);
+    console.log(`Director already exists: ${existing.rows[0].email}`);
+    await pool.end();
+    return;
   }
 
   const hashed = await bcrypt.hash(password, 10);

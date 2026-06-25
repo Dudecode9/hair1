@@ -18,6 +18,17 @@ export async function revokeRefreshTokenByJti(jti) {
   );
 }
 
+export async function revokeRefreshTokensForUser(userId, userRole) {
+  await pool.query(
+    `UPDATE refresh_tokens
+     SET revoked_at = CURRENT_TIMESTAMP
+     WHERE user_id = $1
+       AND user_role = $2
+       AND revoked_at IS NULL`,
+    [userId, userRole]
+  );
+}
+
 export async function findActiveRefreshToken(jti) {
   const result = await pool.query(
     `SELECT *

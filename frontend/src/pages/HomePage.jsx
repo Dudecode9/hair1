@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import PublicFooter from "../components/PublicFooter";
 import { hasMedia, mediaLibrary } from "../lib/media";
+import { apiFetch } from "../lib/api";
 import "./HomePage.css";
 
 const salonPhotos = [
@@ -36,54 +37,6 @@ const heroContacts = [
   {
     title: "Электронная почта",
     url: "mailto:example@mail.ru",
-  },
-];
-
-const services = [
-  {
-    title: "Женские стрижки",
-    text: "Подбор формы, длины и укладки под стиль клиента и повседневный ритм.",
-    points: ["Форма", "Длина", "Образ"],
-  },
-  {
-    title: "Мужские стрижки",
-    text: "Аккуратные классические и современные стрижки с учетом структуры волос.",
-    points: ["Классика", "Фейд", "Укладка"],
-  },
-  {
-    title: "Детские стрижки",
-    text: "Спокойный формат визита для ребенка и понятный результат для родителей.",
-    points: ["Комфорт", "Форма", "Быстро"],
-  },
-  {
-    title: "Окрашивание",
-    text: "Обновление цвета, тонирование и подбор оттенка под внешность клиента.",
-    points: ["Тон", "Цвет", "Блеск"],
-  },
-  {
-    title: "Сложное окрашивание",
-    text: "Блонд, растяжка цвета и мягкие переходы с предварительной консультацией.",
-    points: ["Блонд", "AirTouch", "Растяжка"],
-  },
-  {
-    title: "Укладки",
-    text: "Повседневные и вечерние укладки для съемки, события или важной встречи.",
-    points: ["Локоны", "Объем", "Образ"],
-  },
-  {
-    title: "Уход за волосами",
-    text: "Процедуры для мягкости, блеска и защиты волос после окрашивания или укладки.",
-    points: ["Блеск", "Питание", "Защита"],
-  },
-  {
-    title: "Консультация мастера",
-    text: "Помощь с выбором стрижки, цвета, ухода или плана восстановления волос.",
-    points: ["Диагностика", "Совет", "План"],
-  },
-  {
-    title: "Восстановление волос",
-    text: "Комплексный уход для сухих, ослабленных или поврежденных волос.",
-    points: ["Плотность", "Уход", "Результат"],
   },
 ];
 
@@ -132,28 +85,77 @@ const portfolioItems = [
   "Консультация образа",
 ];
 
-// Временные отзывы для frontend-заготовки.
-// Позже этот массив будет заменён данными из базы после модерации в админ-панели.
-const reviews = [
-  {
-    name: "Алина",
-    text: "Спасибо, Лиана!! Всё понравилось 🤍🤍",
-    service: "Стрижка и уход",
-    date: "Недавно",
-  },
-];
-
 export default function HomePage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const heroMedia = mediaLibrary.home.hero;
   const [activePhotoIndex, setActivePhotoIndex] = useState(null);
+  const [services, setServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState("");
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState("");
+  const [brokenReviewPhotos, setBrokenReviewPhotos] = useState({});
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
-  const [reviewForm, setReviewForm] = useState({ name: "", service: "", text: "" });
+  const [reviewForm, setReviewForm] = useState({ name: "", serviceId: "", text: "" });
   const [reviewError, setReviewError] = useState("");
   const [isReviewSubmitted, setIsReviewSubmitted] = useState(false);
+  const [isReviewSubmitting, setIsReviewSubmitting] = useState(false);
   const touchStartX = useRef(null);
   const isLightboxOpen = activePhotoIndex !== null;
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    apiFetch("/api/services", { skipRefresh: true })
+      .then((data) => {
+        if (isCurrent) {
+          setServices(data.services || []);
+          setServicesError("");
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setServicesError("Не удалось загрузить каталог услуг.");
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setServicesLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    apiFetch("/api/reviews", { skipRefresh: true })
+      .then((data) => {
+        if (isCurrent) {
+          setReviews(data.reviews || []);
+          setReviewsError("");
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setReviewsError("Не удалось загрузить отзывы.");
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setReviewsLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const closeLightbox = useCallback(() => {
     setActivePhotoIndex(null);
@@ -280,19 +282,40 @@ export default function HomePage() {
     setReviewError("");
   };
 
-  const handleReviewSubmit = (event) => {
+  const handleReviewSubmit = async (event) => {
     event.preventDefault();
 
-    if (!reviewForm.name.trim() || !reviewForm.text.trim()) {
-      setReviewError("Заполните имя и текст отзыва.");
+    if (!reviewForm.name.trim() || !reviewForm.serviceId || !reviewForm.text.trim()) {
+      setReviewError("Заполните имя, выберите услугу и напишите отзыв.");
       return;
     }
 
-    // Пока отзыв не отправляется на backend.
-    // После подключения базы здесь будет запрос на отправку отзыва на модерацию.
-    setIsReviewSubmitted(true);
-    setReviewError("");
+    try {
+      setIsReviewSubmitting(true);
+      await apiFetch("/api/reviews", {
+        method: "POST",
+        body: {
+          authorName: reviewForm.name.trim(),
+          serviceId: Number(reviewForm.serviceId),
+          text: reviewForm.text.trim(),
+        },
+        skipRefresh: true,
+      });
+      setIsReviewSubmitted(true);
+      setReviewForm({ name: "", serviceId: "", text: "" });
+      setReviewError("");
+    } catch (error) {
+      setReviewError(error?.data?.errors?.[0]?.message || error?.message || "Не удалось отправить отзыв.");
+    } finally {
+      setIsReviewSubmitting(false);
+    }
   };
+
+  const formatReviewDate = (value) => (
+    value
+      ? new Date(value).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+      : ""
+  );
 
   return (
     <div className="home-page">
@@ -438,17 +461,20 @@ export default function HomePage() {
           </div>
 
           <div className="services-catalog-list">
+            {servicesLoading ? <p className="services-catalog-status">Загружаем услуги…</p> : null}
+            {servicesError ? <p className="services-catalog-status services-catalog-status-error">{servicesError}</p> : null}
+            {!servicesLoading && !servicesError && services.length === 0 ? (
+              <p className="services-catalog-status">Каталог скоро будет обновлён.</p>
+            ) : null}
             {services.map((service) => (
-              <article key={service.title} className="services-catalog-item">
+              <article key={service.id} className="services-catalog-item">
                 <div className="services-catalog-copy">
-                  <h3 className="services-catalog-name">{service.title}</h3>
-                  <p className="services-catalog-text">{service.text}</p>
+                  <h3 className="services-catalog-name">{service.name}</h3>
+                  {service.description ? <p className="services-catalog-text">{service.description}</p> : null}
                 </div>
-                <ul className="services-catalog-tags" aria-label={`Характеристики услуги ${service.title}`}>
-                  {service.points.map((point) => (
-                    <li key={point}>{point}</li>
-                  ))}
-                </ul>
+                <div className="services-catalog-tags" aria-label={`Стоимость услуги ${service.name}`}>
+                  <span>{service.price === null ? "Цена по консультации" : `${Number(service.price).toLocaleString("ru-RU")} ₽`}</span>
+                </div>
               </article>
             ))}
           </div>
@@ -473,19 +499,35 @@ export default function HomePage() {
             <div className="section-note testimonials-note">
               <h3 className="section-note-title">Отзывы появляются после проверки</h3>
               <p className="section-note-text">
-                Мы публикуем только реальные отзывы клиентов после модерации администратором.
+                Мы публикуем только реальные отзывы клиентов после модерации директором.
               </p>
             </div>
           </div>
 
           <div className="testimonials-content">
             <div className="testimonials-list">
+              {reviewsLoading ? <p className="testimonials-status">Загружаем отзывы…</p> : null}
+              {reviewsError ? <p className="testimonials-status testimonials-status-error">{reviewsError}</p> : null}
+              {!reviewsLoading && !reviewsError && reviews.length === 0 ? (
+                <p className="testimonials-status">Опубликованных отзывов пока нет.</p>
+              ) : null}
               {reviews.map((review) => (
-                <article key={`${review.name}-${review.service}`} className="testimonial-card">
+                <article key={review.id} className="testimonial-card">
+                  {review.photo_url && !brokenReviewPhotos[review.id] ? (
+                    <img
+                      src={review.photo_url}
+                      alt={`Фото к отзыву ${review.author_name}`}
+                      className="testimonial-photo"
+                      onError={() => setBrokenReviewPhotos((current) => ({ ...current, [review.id]: true }))}
+                    />
+                  ) : null}
                   <span className="testimonial-quote" aria-hidden="true">“</span>
                   <div className="testimonial-header">
-                    <h3 className="testimonial-name">{review.name}</h3>
-                    <p className="testimonial-meta">{review.service} · {review.date}</p>
+                    <h3 className="testimonial-name">{review.author_name}</h3>
+                    <p className="testimonial-meta">
+                      {review.service_name || "Услуга салона"}
+                      {review.created_at ? ` · ${formatReviewDate(review.created_at)}` : ""}
+                    </p>
                   </div>
                   <p className="testimonial-text">{review.text}</p>
                 </article>
@@ -504,7 +546,7 @@ export default function HomePage() {
               >
                 Оставить отзыв
               </button>
-              <p>Новые отзывы будут появляться после проверки администратором.</p>
+              <p>Новые отзывы будут появляться после проверки директором.</p>
             </div>
           </div>
         </section>
@@ -531,7 +573,7 @@ export default function HomePage() {
               {isReviewSubmitted ? (
                 <div className="review-modal-success">
                   <strong>Спасибо! Ваш отзыв отправлен на модерацию.</strong>
-                  <p>После подключения базы данных администратор сможет принять и опубликовать отзыв.</p>
+                  <p>После проверки директором отзыв появится на публичной странице.</p>
                 </div>
               ) : (
                 <form className="review-form" onSubmit={handleReviewSubmit}>
@@ -540,33 +582,47 @@ export default function HomePage() {
                     <input
                       name="name"
                       type="text"
+                      maxLength={120}
                       value={reviewForm.name}
                       onChange={handleReviewFieldChange}
                       placeholder="Ваше имя"
+                      disabled={isReviewSubmitting}
                     />
                   </label>
                   <label className="review-form-row">
                     <span>Услуга</span>
-                    <input
-                      name="service"
-                      type="text"
-                      value={reviewForm.service}
+                    <select
+                      name="serviceId"
+                      value={reviewForm.serviceId}
                       onChange={handleReviewFieldChange}
-                      placeholder="Например, стрижка или окрашивание"
-                    />
+                      disabled={servicesLoading || services.length === 0 || isReviewSubmitting}
+                    >
+                      <option value="">
+                        {servicesLoading ? "Загрузка услуг…" : "Выберите услугу"}
+                      </option>
+                      {services.map((service) => (
+                        <option key={service.id} value={service.id}>{service.name}</option>
+                      ))}
+                    </select>
                   </label>
                   <label className="review-form-row">
                     <span>Отзыв</span>
                     <textarea
                       name="text"
+                      maxLength={2000}
                       value={reviewForm.text}
                       onChange={handleReviewFieldChange}
                       placeholder="Расскажите, как прошёл ваш визит"
+                      disabled={isReviewSubmitting}
                     />
                   </label>
                   {reviewError && <p className="review-form-error">{reviewError}</p>}
-                  <button className="review-submit-button" type="submit">
-                    Отправить отзыв
+                  <button
+                    className="review-submit-button"
+                    type="submit"
+                    disabled={isReviewSubmitting || servicesLoading || services.length === 0}
+                  >
+                    {isReviewSubmitting ? "Отправка…" : "Отправить отзыв"}
                   </button>
                 </form>
               )}

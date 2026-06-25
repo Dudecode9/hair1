@@ -6,6 +6,8 @@ import {
   deleteAdmin,
 } from "../services/adminService.js";
 import { createAuditLog } from "../services/auditLogService.js";
+import { revokeRefreshTokensForUser } from "../services/authService.js";
+import { endUserSessionsForUser } from "../services/userSessionService.js";
 import { getRequestMeta } from "../utils/requestContext.js";
 
 export async function adminLogin(req, res) {
@@ -61,8 +63,13 @@ export async function changeAdminPassword(req, res) {
     const admin = await updateAdminPassword(email, newPassword);
 
     if (!admin) {
-      return res.json({ success: false, message: "Admin not found" });
+      return res.status(404).json({ success: false, message: "Admin not found" });
     }
+
+    await Promise.all([
+      revokeRefreshTokensForUser(admin.id, "admin"),
+      endUserSessionsForUser(admin.id, "admin"),
+    ]);
 
     await createAuditLog({
       category: "audit",
@@ -78,7 +85,7 @@ export async function changeAdminPassword(req, res) {
       userAgent,
     });
 
-    res.json({ success: true, admin });
+    res.json({ success: true, admin, message: "Пароль администратора изменён. Его активные сессии завершены." });
   } catch (err) {
     res.status(500).json({ success: false, message: "Failed to update admin password" });
   }

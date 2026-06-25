@@ -14,12 +14,18 @@ async function createAdmin() {
   const email = getRequiredEnv("ADMIN_EMAIL");
   const password = getRequiredEnv("ADMIN_PASSWORD");
   const nickname = process.env.ADMIN_NICKNAME?.trim() || null;
+  const allowExisting = process.env.BOOTSTRAP_ALLOW_EXISTING === "true";
 
   if (password.length < 8) {
     throw new Error("ADMIN_PASSWORD must be at least 8 characters long");
   }
 
   const existing = await pool.query("SELECT id, email FROM admins ORDER BY id ASC LIMIT 1");
+  if (existing.rowCount > 0 && !allowExisting) {
+    console.log(`Admin already exists: ${existing.rows[0].email}`);
+    await pool.end();
+    return;
+  }
   const hashed = await bcrypt.hash(password, 10);
 
   if (existing.rowCount > 0) {

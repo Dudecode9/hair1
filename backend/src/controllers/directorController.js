@@ -11,6 +11,9 @@ import {
   updateTicketPriority,
 } from "../services/ticketService.js";
 import { createAuditLog } from "../services/auditLogService.js";
+import { revokeRefreshTokensForUser } from "../services/authService.js";
+import { endUserSessionsForUser } from "../services/userSessionService.js";
+import { clearAuthCookies } from "../utils/cookies.js";
 import { getRequestMeta } from "../utils/requestContext.js";
 
 export async function directorRegister(req, res) {
@@ -61,8 +64,14 @@ export async function changeDirectorPassword(req, res) {
     const director = await updateDirectorPassword(req.user?.email, newPassword);
 
     if (!director) {
-      return res.json({ success: false, message: "Director not found" });
+      return res.status(404).json({ success: false, message: "Director not found" });
     }
+
+    await Promise.all([
+      revokeRefreshTokensForUser(director.id, "director"),
+      endUserSessionsForUser(director.id, "director"),
+    ]);
+    clearAuthCookies(res);
 
     await createAuditLog({
       category: "audit",
@@ -78,7 +87,11 @@ export async function changeDirectorPassword(req, res) {
       userAgent,
     });
 
-    res.json({ success: true, director });
+    res.json({
+      success: true,
+      director,
+      message: "Пароль директора изменён. Все активные сессии завершены.",
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: "Password update failed" });
   }

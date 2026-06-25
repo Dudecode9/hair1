@@ -8,6 +8,7 @@ export const submitTicketSchema = z.object({
     email: z.string().trim().email().max(255).optional(),
     clientName: z.string().trim().min(2).max(120),
     phone: z.string().trim().min(5).max(30),
+    serviceId: z.coerce.number().int().positive(),
     message: z.string().trim().min(1).max(1000).optional(),
     category: ticketCategorySchema.default("other"),
   }),

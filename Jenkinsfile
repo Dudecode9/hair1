@@ -11,9 +11,9 @@ pipeline {
   environment {
     BASE_URL = 'http://localhost'
     ADMIN_EMAIL = 'admin@gmail.com'
-    ADMIN_PASSWORD = '12345678'
+    ADMIN_PASSWORD = 'adR!8812'
     DIRECTOR_EMAIL = 'director@gmail.com'
-    DIRECTOR_PASSWORD = '12345678'
+    DIRECTOR_PASSWORD = 'diR!8812'
     COMPOSE_PROJECT_NAME = "ahelpdesk_ci_${BUILD_NUMBER}"
   }
 

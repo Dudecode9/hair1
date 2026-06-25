@@ -1,7 +1,7 @@
 param(
     [string]$BaseUrl = "http://localhost",
     [string]$DirectorEmail = "director@gmail.com",
-    [string]$DirectorPassword = "change_me_director_password"
+    [string]$DirectorPassword = "diR!8812"
 )
 
 $ErrorActionPreference = "Stop"
@@ -48,10 +48,18 @@ if (-not $networkPriority) {
 }
 Write-Host "[PASS] category priority settings"
 
+$services = Invoke-JsonRequest -Method "GET" -Url "$BaseUrl/api/services" -Session $session
+$service = $services.services | Select-Object -First 1
+if (-not $service.id) {
+    throw "active service not found"
+}
+Write-Host "[PASS] active service available"
+
 $ticket = Invoke-JsonRequest -Method "POST" -Url "$BaseUrl/api/tickets/submit" -Session $session -Body @{
     email = "smoke-director-feature@example.com"
     clientName = "Smoke Client"
     phone = "+70000000000"
+    serviceId = $service.id
     category = "network"
     message = "Smoke check ticket without user priority"
 }

@@ -11,6 +11,8 @@ import "./Dashboard.css";
 const tabs = [
   { id: "overview", label: "Обзор" },
   { id: "tickets", label: "Записи и сроки" },
+  { id: "services", label: "Услуги" },
+  { id: "reviews", label: "Отзывы" },
   { id: "staff", label: "Сотрудники" },
   { id: "backups", label: "Резервные копии" },
   { id: "audit", label: "Журнал" },
@@ -34,6 +36,12 @@ const priorityLabels = {
 };
 
 const priorityOptions = Object.entries(priorityLabels).map(([value, label]) => ({ value, label }));
+
+const reviewStatusLabels = {
+  pending: "Ожидает",
+  approved: "Опубликован",
+  rejected: "Отклонён",
+};
 
 function cn(...classes) {
   return classes.filter(Boolean).join(" ");
@@ -133,6 +141,15 @@ export default function DirectorDashboard() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [performance, setPerformance] = useState({ specialists: [], summary: null });
   const [categoryPriorities, setCategoryPriorities] = useState([]);
+  const [services, setServices] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [reviewStatusFilter, setReviewStatusFilter] = useState("pending");
+  const [serviceForm, setServiceForm] = useState({
+    name: "",
+    description: "",
+    price: "",
+    sortOrder: "",
+  });
   const [backups, setBackups] = useState([]);
   const [backupSettings, setBackupSettings] = useState({ enabled: false, intervalMinutes: 1440 });
   const [activeMeta, setActiveMeta] = useState({ page: 1, totalPages: 1 });
@@ -142,6 +159,7 @@ export default function DirectorDashboard() {
   const [auditEmailFilter, setAuditEmailFilter] = useState("");
   const [auditStatusFilter, setAuditStatusFilter] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [selectedEmail, setSelectedEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newAdminEmail, setNewAdminEmail] = useState("");
@@ -187,6 +205,8 @@ export default function DirectorDashboard() {
       loadAuditLogs(1, auditEmailFilter, auditStatusFilter),
       loadSpecialistPerformance(),
       loadCategoryPriorities(),
+      loadServices(),
+      loadReviews(),
       loadBackups(),
       loadBackupSettings(),
     ]);
@@ -243,6 +263,22 @@ export default function DirectorDashboard() {
     setCategoryPriorities(data.settings || []);
   }
 
+  async function loadServices() {
+    const data = await apiFetch("/api/services/manage?includeInactive=true");
+    setServices((data.services || []).map((service) => ({
+      ...service,
+      price: service.price ?? "",
+    })));
+  }
+
+  async function loadReviews() {
+    const data = await apiFetch("/api/director/reviews");
+    setReviews((data.reviews || []).map((review) => ({
+      ...review,
+      photo_url: review.photo_url ?? "",
+    })));
+  }
+
   async function loadBackups() {
     const data = await apiFetch("/api/director/backups");
     setBackups(data.backups || []);
@@ -293,12 +329,13 @@ export default function DirectorDashboard() {
     }
 
     await runAction("change-admin-password", async () => {
-      await apiFetch("/api/admin/update-password", {
+      const data = await apiFetch("/api/admin/update-password", {
         method: "POST",
         body: { email: selectedEmail, newPassword },
       });
       setShowChangeModal(false);
       setNewPassword("");
+      setNotice(data.message || "Пароль сотрудника изменён.");
       await refreshDashboard();
     });
   }
@@ -357,6 +394,102 @@ export default function DirectorDashboard() {
       });
       setConfirmAction(null);
       await Promise.all([loadActiveTickets(activeMeta.page), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  function updateServiceDraft(id, field, value) {
+    setServices((current) => current.map((service) => (
+      service.id === id ? { ...service, [field]: value } : service
+    )));
+  }
+
+  async function addService() {
+    if (!serviceForm.name.trim()) {
+      setError("Введите название услуги");
+      return;
+    }
+
+    await runAction("add-service", async () => {
+      await apiFetch("/api/services/manage", {
+        method: "POST",
+        body: {
+          name: serviceForm.name.trim(),
+          description: serviceForm.description.trim() || null,
+          price: serviceForm.price === "" ? null : Number(serviceForm.price),
+          ...(serviceForm.sortOrder === "" ? {} : { sortOrder: Number(serviceForm.sortOrder) }),
+        },
+      });
+      setServiceForm({ name: "", description: "", price: "", sortOrder: "" });
+      await Promise.all([loadServices(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  async function saveService(service) {
+    await runAction(`save-service-${service.id}`, async () => {
+      await apiFetch(`/api/services/manage/${service.id}`, {
+        method: "PUT",
+        body: {
+          name: service.name.trim(),
+          description: service.description?.trim() || null,
+          price: service.price === "" ? null : Number(service.price),
+          sortOrder: Number(service.sort_order) || 0,
+        },
+      });
+      await Promise.all([loadServices(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  async function toggleService(service) {
+    await runAction(`toggle-service-${service.id}`, async () => {
+      await apiFetch(`/api/services/manage/${service.id}`, {
+        method: "PUT",
+        body: { isActive: !service.is_active },
+      });
+      await Promise.all([loadServices(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  async function removeService(id) {
+    await runAction(`delete-service-${id}`, async () => {
+      await apiFetch(`/api/services/manage/${id}`, { method: "DELETE" });
+      setConfirmAction(null);
+      await Promise.all([loadServices(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  function updateReviewDraft(id, field, value) {
+    setReviews((current) => current.map((review) => (
+      review.id === id ? { ...review, [field]: value } : review
+    )));
+  }
+
+  async function moderateReview(id, status) {
+    await runAction(`review-status-${id}`, async () => {
+      await apiFetch(`/api/director/reviews/${id}/status`, {
+        method: "PATCH",
+        body: { status },
+      });
+      await Promise.all([loadReviews(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  async function saveReviewPhoto(review) {
+    await runAction(`review-photo-${review.id}`, async () => {
+      await apiFetch(`/api/director/reviews/${review.id}/photo`, {
+        method: "PATCH",
+        body: { photoUrl: review.photo_url?.trim() || null },
+      });
+      await Promise.all([loadReviews(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
+    });
+  }
+
+  async function clearReviewPhoto(review) {
+    await runAction(`review-photo-${review.id}`, async () => {
+      await apiFetch(`/api/director/reviews/${review.id}/photo`, {
+        method: "PATCH",
+        body: { photoUrl: null },
+      });
+      await Promise.all([loadReviews(), loadAuditLogs(1, auditEmailFilter, auditStatusFilter)]);
     });
   }
 
@@ -586,7 +719,12 @@ export default function DirectorDashboard() {
                       <tr key={ticket.id}>
                         <td>{ticket.id}</td>
                         <td>{ticket.client_name || ticket.email}</td>
-                        <td>{categoryLabels[ticket.category] || ticket.category}</td>
+                        <td>
+                          <div>{ticket.service_name || "Не указана"}</div>
+                          <div className="dashboard-muted" style={{ fontSize: "0.82rem" }}>
+                            {categoryLabels[ticket.category] || ticket.category || "—"}
+                          </div>
+                        </td>
                         <td>
                           <select
                             value={ticket.priority || "medium"}
@@ -707,6 +845,7 @@ export default function DirectorDashboard() {
       <article key={ticket.id} className="dashboard-ticket">
         <h3 className="dashboard-card-title">{ticket.client_name || ticket.email}</h3>
         <p className="dashboard-text">Телефон: {ticket.phone}</p>
+        <p className="dashboard-text">Услуга: {ticket.service_name || "Не указана"}</p>
         <p className="dashboard-text">Сообщение: {text}</p>
         <p className="dashboard-text">Закрыто: {ticket.admin_display_name || ticket.admin_email}</p>
         <div className="dashboard-actions-row">
@@ -776,6 +915,295 @@ export default function DirectorDashboard() {
     );
   }
 
+  function renderServices() {
+    return (
+      <div className="dashboard-stack">
+        <section className="dashboard-panel">
+          <div className="dashboard-brand" style={{ gap: 6, marginBottom: 18 }}>
+            <p className="dashboard-kicker">Публичный каталог</p>
+            <h2 className="dashboard-panel-title" style={{ marginBottom: 0 }}>Добавить услугу</h2>
+            <p className="dashboard-caption">Активные услуги сразу появляются на главной странице. Цену можно не указывать.</p>
+          </div>
+          <div className="dashboard-service-form">
+            <input
+              type="text"
+              maxLength={160}
+              placeholder="Название услуги"
+              value={serviceForm.name}
+              onChange={(event) => setServiceForm((current) => ({ ...current, name: event.target.value }))}
+              className="dashboard-input"
+            />
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="Цена, ₽"
+              value={serviceForm.price}
+              onChange={(event) => setServiceForm((current) => ({ ...current, price: event.target.value }))}
+              className="dashboard-input"
+            />
+            <input
+              type="number"
+              min="0"
+              step="1"
+              placeholder="Порядок"
+              value={serviceForm.sortOrder}
+              onChange={(event) => setServiceForm((current) => ({ ...current, sortOrder: event.target.value }))}
+              className="dashboard-input"
+            />
+            <textarea
+              maxLength={2000}
+              placeholder="Описание услуги"
+              value={serviceForm.description}
+              onChange={(event) => setServiceForm((current) => ({ ...current, description: event.target.value }))}
+              className="dashboard-input dashboard-textarea dashboard-service-description"
+            />
+            <button type="button" onClick={addService} disabled={actionLoading === "add-service"} className="dashboard-button dashboard-button-primary">
+              {actionLoading === "add-service" ? "Создание..." : "Создать услугу"}
+            </button>
+          </div>
+        </section>
+
+        <section className="dashboard-panel">
+          <div className="dashboard-toolbar">
+            <div>
+              <h2 className="dashboard-panel-title" style={{ marginBottom: 6 }}>Все услуги</h2>
+              <p className="dashboard-caption">Отключённые позиции остаются в системе, но скрываются с публичной страницы.</p>
+            </div>
+            <span className="dashboard-badge dashboard-badge-progress">{services.length} шт.</span>
+          </div>
+
+          {services.length === 0 ? (
+            <p className="dashboard-empty">Услуги пока не созданы.</p>
+          ) : (
+            <div className="dashboard-service-list">
+              {services.map((service) => (
+                <article key={service.id} className={cn("dashboard-card", !service.is_active && "dashboard-service-inactive")}>
+                  <div className="dashboard-service-card-grid">
+                    <label className="dashboard-field">
+                      <span>Название</span>
+                      <input
+                        type="text"
+                        maxLength={160}
+                        value={service.name}
+                        onChange={(event) => updateServiceDraft(service.id, "name", event.target.value)}
+                        className="dashboard-input"
+                      />
+                    </label>
+                    <label className="dashboard-field">
+                      <span>Цена, ₽</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Не указана"
+                        value={service.price}
+                        onChange={(event) => updateServiceDraft(service.id, "price", event.target.value)}
+                        className="dashboard-input"
+                      />
+                    </label>
+                    <label className="dashboard-field">
+                      <span>Порядок</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={service.sort_order}
+                        onChange={(event) => updateServiceDraft(service.id, "sort_order", event.target.value)}
+                        className="dashboard-input"
+                      />
+                    </label>
+                    <label className="dashboard-field dashboard-service-description">
+                      <span>Описание</span>
+                      <textarea
+                        maxLength={2000}
+                        value={service.description || ""}
+                        onChange={(event) => updateServiceDraft(service.id, "description", event.target.value)}
+                        className="dashboard-input dashboard-textarea"
+                      />
+                    </label>
+                  </div>
+                  <div className="dashboard-actions-row">
+                    <span className={cn("dashboard-badge", service.is_active ? "dashboard-badge-success" : "dashboard-badge-muted")}>
+                      {service.is_active ? "Показывается" : "Скрыта"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => saveService(service)}
+                      disabled={actionLoading === `save-service-${service.id}`}
+                      className="dashboard-button dashboard-button-primary"
+                    >
+                      {actionLoading === `save-service-${service.id}` ? "Сохранение..." : "Сохранить"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleService(service)}
+                      disabled={actionLoading === `toggle-service-${service.id}`}
+                      className="dashboard-button dashboard-button-secondary"
+                    >
+                      {service.is_active ? "Убрать с сайта" : "Показать на сайте"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction({
+                        type: "delete-service",
+                        serviceId: service.id,
+                        title: "Удалить услугу?",
+                        text: `Услуга «${service.name}» будет удалена. Если она уже используется в заявках, система предложит вместо этого отключить её.`,
+                      })}
+                      className="dashboard-button dashboard-button-danger"
+                    >
+                      Удалить
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  function renderReviews() {
+    const visibleReviews = reviewStatusFilter === "all"
+      ? reviews
+      : reviews.filter((review) => review.status === reviewStatusFilter);
+    const countByStatus = (status) => reviews.filter((review) => review.status === status).length;
+
+    return (
+      <section className="dashboard-panel">
+        <div className="dashboard-toolbar">
+          <div className="dashboard-brand" style={{ gap: 6 }}>
+            <p className="dashboard-kicker">Модерация</p>
+            <h2 className="dashboard-panel-title" style={{ marginBottom: 0 }}>Отзывы клиентов</h2>
+            <p className="dashboard-caption">
+              Принятые отзывы появляются на публичной странице. Ссылка на фото может быть добавлена или удалена в любой момент.
+            </p>
+          </div>
+          <button type="button" onClick={loadReviews} className="dashboard-button dashboard-button-soft">Обновить</button>
+        </div>
+
+        <div className="dashboard-toolbar-group dashboard-review-filters">
+          {[
+            { id: "pending", label: "Ожидают", count: countByStatus("pending") },
+            { id: "approved", label: "Опубликованы", count: countByStatus("approved") },
+            { id: "rejected", label: "Отклонены", count: countByStatus("rejected") },
+            { id: "all", label: "Все", count: reviews.length },
+          ].map((filter) => (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => setReviewStatusFilter(filter.id)}
+              className={cn(
+                "dashboard-button",
+                reviewStatusFilter === filter.id ? "dashboard-button-primary" : "dashboard-button-secondary"
+              )}
+            >
+              {filter.label} · {filter.count}
+            </button>
+          ))}
+        </div>
+
+        {visibleReviews.length === 0 ? (
+          <p className="dashboard-empty">Отзывов с этим статусом пока нет.</p>
+        ) : (
+          <div className="dashboard-review-list">
+            {visibleReviews.map((review) => {
+              const badgeClass = review.status === "approved"
+                ? "dashboard-badge-success"
+                : review.status === "rejected"
+                  ? "dashboard-badge-failed"
+                  : "dashboard-badge-warning";
+
+              return (
+                <article key={review.id} className="dashboard-card dashboard-review-card">
+                  <div className="dashboard-card-header">
+                    <div>
+                      <h3 className="dashboard-card-title">{review.author_name}</h3>
+                      <p className="dashboard-text">{review.service_name || "Услуга не указана"}</p>
+                      <p className="dashboard-text">{formatDate(review.created_at)}</p>
+                    </div>
+                    <span className={cn("dashboard-badge", badgeClass)}>
+                      {reviewStatusLabels[review.status] || review.status}
+                    </span>
+                  </div>
+
+                  <p className="dashboard-review-text">{review.text}</p>
+
+                  {review.photo_url ? (
+                    <img
+                      key={review.photo_url}
+                      src={review.photo_url}
+                      alt={`Фото к отзыву ${review.author_name}`}
+                      className="dashboard-review-photo"
+                      onError={(event) => {
+                        event.currentTarget.hidden = true;
+                      }}
+                    />
+                  ) : null}
+
+                  <label className="dashboard-field">
+                    <span>URL фотографии</span>
+                    <input
+                      type="url"
+                      placeholder="https://example.com/photo.jpg"
+                      value={review.photo_url}
+                      onChange={(event) => updateReviewDraft(review.id, "photo_url", event.target.value)}
+                      className="dashboard-input"
+                    />
+                  </label>
+
+                  <div className="dashboard-actions-row">
+                    <button
+                      type="button"
+                      onClick={() => moderateReview(review.id, "approved")}
+                      disabled={actionLoading === `review-status-${review.id}`}
+                      className="dashboard-button dashboard-button-primary"
+                    >
+                      Принять
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moderateReview(review.id, "rejected")}
+                      disabled={actionLoading === `review-status-${review.id}`}
+                      className="dashboard-button dashboard-button-danger"
+                    >
+                      Отклонить
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => saveReviewPhoto(review)}
+                      disabled={actionLoading === `review-photo-${review.id}`}
+                      className="dashboard-button dashboard-button-secondary"
+                    >
+                      Сохранить фото
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => clearReviewPhoto(review)}
+                      disabled={!review.photo_url || actionLoading === `review-photo-${review.id}`}
+                      className="dashboard-button dashboard-button-soft"
+                    >
+                      Убрать фото
+                    </button>
+                  </div>
+
+                  {review.moderator_display_name ? (
+                    <p className="dashboard-caption">
+                      Модератор: {review.moderator_display_name}
+                      {review.moderated_at ? ` · ${formatDate(review.moderated_at)}` : ""}
+                    </p>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    );
+  }
+
   function renderBackups() {
     const autoStatus = backupSettings.enabled
       ? `Включено, каждые ${backupSettings.intervalMinutes} мин`
@@ -788,7 +1216,7 @@ export default function DirectorDashboard() {
             <p className="dashboard-kicker">Резервное копирование</p>
             <h2 className="dashboard-panel-title" style={{ marginBottom: 0 }}>Резервные копии</h2>
             <p className="dashboard-caption">
-              Копия сохраняет записи клиентов, историю, материалы услуг, сотрудников, руководителя, журнал действий и настройки важности. Текущие входы пользователей не сохраняются.
+              Копия сохраняет записи клиентов, историю, услуги, отзывы, сотрудников, руководителя, журнал действий и настройки важности. Текущие входы пользователей не сохраняются.
             </p>
           </div>
           <div className="dashboard-toolbar-group">
@@ -862,7 +1290,7 @@ export default function DirectorDashboard() {
                             type: "restore-backup",
                             fileName: backup.fileName,
                             title: "Восстановить данные из копии?",
-                            text: "Текущие записи, история, материалы услуг, сотрудники, журнал действий и настройки важности будут заменены данными из выбранного файла. Для продолжения введите пароль руководителя.",
+                            text: "Текущие записи, история, услуги, отзывы, сотрудники, журнал действий и настройки важности будут заменены данными из выбранного файла. Для продолжения введите пароль руководителя.",
                           })}
                           className="dashboard-button dashboard-button-primary"
                         >
@@ -937,6 +1365,8 @@ export default function DirectorDashboard() {
 
   function renderActiveTab() {
     if (activeTab === "tickets") return renderTickets();
+    if (activeTab === "services") return renderServices();
+    if (activeTab === "reviews") return renderReviews();
     if (activeTab === "staff") return renderStaff();
     if (activeTab === "backups") return renderBackups();
     if (activeTab === "audit") return renderAudit();
@@ -956,6 +1386,8 @@ export default function DirectorDashboard() {
       restoreBackup(confirmAction.fileName);
     } else if (confirmAction.type === "apply-category") {
       applyCategoryPriority(confirmAction.category, confirmAction.priority);
+    } else if (confirmAction.type === "delete-service") {
+      removeService(confirmAction.serviceId);
     }
   }
 
@@ -988,6 +1420,7 @@ export default function DirectorDashboard() {
         </div>
 
         {error ? <p className="dashboard-error">{error}</p> : null}
+        {notice ? <p className="dashboard-notice">{notice}</p> : null}
 
         {renderActiveTab()}
 

@@ -110,6 +110,13 @@ function TicketCard({
         <span className={`dashboard-badge ${badgeClass}`}>{badgeLabel}</span>
       </div>
 
+      <p className="dashboard-text">
+        <span className="dashboard-inline-label">Услуга:</span> {ticket.service_name || "Не указана"}
+        {ticket.category ? (
+          <span className="dashboard-muted"> · {ticket.category}</span>
+        ) : null}
+      </p>
+
       {variant !== "ticket" ? (
         <div className="dashboard-meta-grid">
           <span className="dashboard-meta-pill">Время: {formatDate(ticket.appointment_at)}</span>

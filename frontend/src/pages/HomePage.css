@@ -682,7 +682,8 @@ a {
   list-style: none;
 }
 
-.services-catalog-tags li {
+.services-catalog-tags li,
+.services-catalog-tags span {
   display: inline-flex;
   align-items: center;
   min-height: 26px;
@@ -692,6 +693,19 @@ a {
   color: #fff;
   font-size: 0.68rem;
   line-height: 1;
+}
+
+.services-catalog-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 28px 20px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #aaa;
+}
+
+.services-catalog-status-error {
+  color: #ffb4a8;
 }
 
 .services-catalog-note {
@@ -754,6 +768,7 @@ a {
 .testimonial-open-button,
 .review-modal,
 .review-modal input,
+.review-modal select,
 .review-modal textarea,
 .review-submit-button,
 .review-modal-close {
@@ -803,6 +818,27 @@ a {
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: #111;
   overflow: hidden;
+}
+
+.testimonial-photo {
+  width: 100%;
+  max-height: 320px;
+  margin-bottom: 18px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  filter: grayscale(100%) contrast(1.04);
+}
+
+.testimonials-status {
+  margin: 0;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #888;
+  background: #111;
+}
+
+.testimonials-status-error {
+  color: #ffb4a8;
 }
 
 .testimonial-quote {
@@ -949,6 +985,7 @@ a {
 }
 
 .review-modal input,
+.review-modal select,
 .review-modal textarea {
   width: 100%;
   min-height: 46px;
@@ -957,6 +994,15 @@ a {
   background: #000;
   color: #fff;
   font-size: 0.95rem;
+}
+
+.review-modal select {
+  appearance: none;
+}
+
+.review-submit-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .review-modal textarea {
@@ -2396,7 +2442,8 @@ a {
     margin-top: 10px;
   }
 
-  .services-catalog-tags li {
+  .services-catalog-tags li,
+  .services-catalog-tags span {
     min-height: 24px;
     padding: 0 9px;
     font-size: 0.64rem;

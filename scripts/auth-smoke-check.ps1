@@ -1,9 +1,9 @@
 param(
     [string]$BaseUrl = "http://localhost",
-    [string]$AdminEmail = "admin@example.com",
-    [string]$AdminPassword = "change_me_admin_password",
+    [string]$AdminEmail = "admin@gmail.com",
+    [string]$AdminPassword = "adR!8812",
     [string]$DirectorEmail = "director@gmail.com",
-    [string]$DirectorPassword = "change_me_director_password"
+    [string]$DirectorPassword = "diR!8812"
 )
 
 $ErrorActionPreference = "Stop"

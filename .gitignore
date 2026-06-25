@@ -18,6 +18,7 @@ backend/dist/
 db/backups/*
 !db/backups/.gitkeep
 *.sql
+!db/migrations/*.sql
 *.dump
 *.backup
 

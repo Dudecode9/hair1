@@ -3,10 +3,10 @@ set -euo pipefail
 
 BASE_URL="${1:-http://localhost}"
 ORIGIN="$(printf '%s' "$BASE_URL" | sed -E 's#^([^/]+//[^/]+).*$#\1#')"
-ADMIN_EMAIL="${ADMIN_EMAIL:-admin@example.com}"
-ADMIN_PASSWORD="${ADMIN_PASSWORD:-change_me_admin_password}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@gmail.com}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-adR!8812}"
 DIRECTOR_EMAIL="${DIRECTOR_EMAIL:-director@gmail.com}"
-DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-change_me_director_password}"
+DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-diR!8812}"
 
 cleanup() {
   rm -f .auth-admin.cookies .auth-director.cookies

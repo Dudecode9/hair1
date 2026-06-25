@@ -127,7 +127,7 @@ export async function applyCategoryPriorityToActiveTickets(category, priority) {
   return result.rows;
 }
 
-export async function createTicket(email, clientName, phone, message, category = "other") {
+export async function createTicket(email, clientName, phone, serviceId, message, category = "other") {
   const normalizedCategory = normalizeTicketCategory(category);
   const normalizedPriority = await getPriorityForCategory(normalizedCategory);
   const slaDueAt = calculateSlaDueAt(normalizedPriority);
@@ -135,11 +135,36 @@ export async function createTicket(email, clientName, phone, message, category =
   const normalizedClientName = clientName?.trim() || "Клиент";
   const normalizedMessage = message || "Заявка с сайта: клиент оставил номер телефона.";
 
+  const serviceResult = await pool.query(
+    `SELECT id, name
+     FROM services
+     WHERE id = $1 AND is_active = TRUE`,
+    [serviceId]
+  );
+  const service = serviceResult.rows[0];
+
+  if (!service) {
+    const error = new Error("Выбранная услуга недоступна. Обновите список и выберите другую услугу.");
+    error.code = "SERVICE_UNAVAILABLE";
+    throw error;
+  }
+
   const result = await pool.query(
-    `INSERT INTO tickets (email, client_name, phone, message, category, priority, sla_due_at, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'active')
+    `INSERT INTO tickets
+      (email, client_name, phone, message, category, priority, sla_due_at, status, service_id, service_name)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9)
      RETURNING *`,
-    [normalizedEmail, normalizedClientName, phone, normalizedMessage, normalizedCategory, normalizedPriority, slaDueAt]
+    [
+      normalizedEmail,
+      normalizedClientName,
+      phone,
+      normalizedMessage,
+      normalizedCategory,
+      normalizedPriority,
+      slaDueAt,
+      service.id,
+      service.name,
+    ]
   );
   return result.rows[0];
 }
@@ -249,8 +274,8 @@ export async function completeTicket(id, adminEmail) {
 
   await pool.query(
     `INSERT INTO completed_tickets
-      (original_ticket_id, email, client_name, phone, message, category, priority, created_at, sla_due_at, resolved_at, sla_met, admin_id, admin_email, viewed_at, appointment_at, price, admin_note)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+      (original_ticket_id, email, client_name, phone, message, category, priority, created_at, sla_due_at, resolved_at, sla_met, admin_id, admin_email, viewed_at, appointment_at, price, admin_note, service_id, service_name)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
     [
       ticket.id,
       ticket.email,
@@ -269,6 +294,8 @@ export async function completeTicket(id, adminEmail) {
       ticket.appointment_at,
       ticket.price,
       ticket.admin_note,
+      ticket.service_id,
+      ticket.service_name,
     ]
   );
 
@@ -310,8 +337,8 @@ export async function restoreCompletedTicket(id) {
 
   await pool.query(
     `INSERT INTO tickets
-      (email, client_name, phone, message, category, priority, sla_due_at, status, admin_email, created_at, viewed_at, appointment_at, price, admin_note)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', NULL, $8, $9, $10, $11, $12)`,
+      (email, client_name, phone, message, category, priority, sla_due_at, status, admin_email, created_at, viewed_at, appointment_at, price, admin_note, service_id, service_name)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', NULL, $8, $9, $10, $11, $12, $13, $14)`,
     [
       ticket.email,
       ticket.client_name,
@@ -325,6 +352,8 @@ export async function restoreCompletedTicket(id) {
       ticket.appointment_at,
       ticket.price,
       ticket.admin_note,
+      ticket.service_id,
+      ticket.service_name,
     ]
   );
 

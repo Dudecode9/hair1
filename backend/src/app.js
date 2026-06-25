@@ -9,6 +9,8 @@ import adminRoutes from "./routes/adminRoutes.js";
 import ticketRoutes from "./routes/ticketRoutes.js";
 import directorRoutes from "./routes/directorRoutes.js";
 import knowledgeRoutes from "./routes/knowledgeRoutes.js";
+import serviceRoutes from "./routes/serviceRoutes.js";
+import reviewRoutes from "./routes/reviewRoutes.js";
 import apiV1Routes from "./routes/apiV1Routes.js";
 import { getAllowedOrigins } from "./config/auth.js";
 import { getHealth } from "./controllers/healthController.js";
@@ -59,6 +61,8 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/tickets", ticketRoutes);
 app.use("/api/director", directorRoutes);
 app.use("/api/knowledge", knowledgeRoutes);
+app.use("/api/services", serviceRoutes);
+app.use("/api/reviews", reviewRoutes);
 
 app.get("/", (req, res) => {
   res.send("Help Desk API is running");

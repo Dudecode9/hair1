@@ -13,6 +13,8 @@ const AUTO_BACKUP_RETENTION_COUNT = Number(process.env.AUTO_BACKUP_RETENTION_COU
 const backupTables = [
   "admins",
   "directordev",
+  "services",
+  "reviews",
   "tickets",
   "completed_tickets",
   "knowledge_articles",
@@ -30,6 +32,8 @@ const serialIdTables = [
   "directordev",
   "tickets",
   "completed_tickets",
+  "services",
+  "reviews",
   "knowledge_articles",
   "audit_logs",
 ];
@@ -78,6 +82,8 @@ const backupRowSchemas = {
     appointment_at: timestamp,
     price: nullableMoney,
     admin_note: nullableString(20000),
+    service_id: z.coerce.number().int().positive().nullable().optional(),
+    service_name: nullableString(160),
   }).strict(),
   completed_tickets: z.object({
     id,
@@ -99,6 +105,30 @@ const backupRowSchemas = {
     appointment_at: timestamp,
     price: nullableMoney,
     admin_note: nullableString(20000),
+    service_id: z.coerce.number().int().positive().nullable().optional(),
+    service_name: nullableString(160),
+  }).strict(),
+  services: z.object({
+    id,
+    name: z.string().trim().min(2).max(160),
+    description: nullableString(2000),
+    price: nullableMoney,
+    is_active: z.boolean(),
+    sort_order: z.coerce.number().int().min(0),
+    created_at: timestamp,
+    updated_at: timestamp,
+  }).strict(),
+  reviews: z.object({
+    id,
+    author_name: z.string().trim().min(2).max(120),
+    service_id: z.coerce.number().int().positive().nullable().optional(),
+    service_name: nullableString(160),
+    text: z.string().min(1).max(20000),
+    status: z.enum(["pending", "approved", "rejected"]),
+    photo_url: nullableString(2000),
+    created_at: timestamp,
+    moderated_at: timestamp,
+    moderated_by: z.coerce.number().int().positive().nullable().optional(),
   }).strict(),
   knowledge_articles: z.object({
     id,
@@ -153,7 +183,12 @@ const backupPayloadSchema = z.object({
     tables: z.array(z.enum(backupTables)).optional(),
   }).passthrough(),
   data: z.object(Object.fromEntries(
-    backupTables.map((tableName) => [tableName, z.array(backupRowSchemas[tableName]).max(10000)])
+    backupTables.map((tableName) => [
+      tableName,
+      tableName === "services" || tableName === "reviews"
+        ? z.array(backupRowSchemas[tableName]).max(10000).optional().default([])
+        : z.array(backupRowSchemas[tableName]).max(10000),
+    ])
   )).strict(),
 }).strict();
 
@@ -360,7 +395,7 @@ export async function restoreBackup(fileName) {
     await client.query(`TRUNCATE ${[...backupTables, ...sessionTables].join(", ")} RESTART IDENTITY`);
 
     for (const tableName of backupTables) {
-      const rows = payload.data[tableName];
+      const rows = payload.data[tableName] || [];
       for (const row of rows) {
         const columns = insertColumnsByTable[tableName].filter((column) => row[column] !== undefined);
         const placeholders = columns.map((_, index) => `$${index + 1}`).join(", ");

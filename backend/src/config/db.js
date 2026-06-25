@@ -43,6 +43,38 @@ export async function ensureDatabaseSchema() {
     ALTER TABLE completed_tickets ADD COLUMN IF NOT EXISTS appointment_at TIMESTAMP;
     ALTER TABLE completed_tickets ADD COLUMN IF NOT EXISTS price NUMERIC(10, 2);
     ALTER TABLE completed_tickets ADD COLUMN IF NOT EXISTS admin_note TEXT;
+    CREATE TABLE IF NOT EXISTS services (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(160) NOT NULL,
+      description TEXT,
+      price NUMERIC(10, 2),
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT services_price_nonnegative CHECK (price IS NULL OR price >= 0),
+      CONSTRAINT services_sort_order_nonnegative CHECK (sort_order >= 0)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_services_name_lower ON services (LOWER(name));
+    CREATE INDEX IF NOT EXISTS idx_services_public_order ON services (is_active, sort_order, name);
+    ALTER TABLE tickets ADD COLUMN IF NOT EXISTS service_id INTEGER REFERENCES services(id) ON DELETE SET NULL;
+    ALTER TABLE tickets ADD COLUMN IF NOT EXISTS service_name VARCHAR(160);
+    ALTER TABLE completed_tickets ADD COLUMN IF NOT EXISTS service_id INTEGER REFERENCES services(id) ON DELETE SET NULL;
+    ALTER TABLE completed_tickets ADD COLUMN IF NOT EXISTS service_name VARCHAR(160);
+    CREATE TABLE IF NOT EXISTS reviews (
+      id SERIAL PRIMARY KEY,
+      author_name VARCHAR(120) NOT NULL,
+      service_id INTEGER REFERENCES services(id) ON DELETE SET NULL,
+      service_name VARCHAR(160),
+      text TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      photo_url TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      moderated_at TIMESTAMP,
+      moderated_by INTEGER REFERENCES directordev(id) ON DELETE SET NULL,
+      CONSTRAINT reviews_status_check CHECK (status IN ('pending', 'approved', 'rejected'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_reviews_status_created_at ON reviews (status, created_at DESC);
     ALTER TABLE admins ADD COLUMN IF NOT EXISTS nickname VARCHAR(120);
     ALTER TABLE directordev ADD COLUMN IF NOT EXISTS nickname VARCHAR(120);
     ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS nickname VARCHAR(120);
@@ -86,6 +118,19 @@ export async function ensureDatabaseSchema() {
     INSERT INTO backup_settings (id, enabled, interval_minutes)
     VALUES (1, FALSE, 1440)
     ON CONFLICT (id) DO NOTHING;
+
+    INSERT INTO services (name, description, sort_order)
+    VALUES
+      ('Женские стрижки', 'Подбор формы, длины и укладки под стиль клиента и повседневный ритм.', 10),
+      ('Мужские стрижки', 'Аккуратные классические и современные стрижки с учетом структуры волос.', 20),
+      ('Детские стрижки', 'Спокойный формат визита для ребенка и понятный результат для родителей.', 30),
+      ('Окрашивание', 'Обновление цвета, тонирование и подбор оттенка под внешность клиента.', 40),
+      ('Сложное окрашивание', 'Блонд, растяжка цвета и мягкие переходы с предварительной консультацией.', 50),
+      ('Укладки', 'Повседневные и вечерние укладки для съемки, события или важной встречи.', 60),
+      ('Уход за волосами', 'Процедуры для мягкости, блеска и защиты волос после окрашивания или укладки.', 70),
+      ('Консультация мастера', 'Помощь с выбором стрижки, цвета, ухода или плана восстановления волос.', 80),
+      ('Восстановление волос', 'Комплексный уход для сухих, ослабленных или поврежденных волос.', 90)
+    ON CONFLICT DO NOTHING;
 
     CREATE INDEX IF NOT EXISTS idx_tickets_priority ON tickets(priority);
     CREATE INDEX IF NOT EXISTS idx_tickets_category ON tickets(category);

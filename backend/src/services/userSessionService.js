@@ -44,6 +44,18 @@ export async function endUserSession(sessionJti) {
   );
 }
 
+export async function endUserSessionsForUser(userId, role) {
+  await pool.query(
+    `UPDATE user_sessions
+     SET logout_at = CURRENT_TIMESTAMP,
+         is_online = FALSE
+     WHERE user_id = $1
+       AND role = $2
+       AND logout_at IS NULL`,
+    [userId, role]
+  );
+}
+
 export async function markInactiveSessions(idleMinutes = 3) {
   await pool.query(
     `UPDATE user_sessions

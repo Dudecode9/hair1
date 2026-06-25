@@ -4,7 +4,11 @@ export function isValidEmail(value) {
   return emailPattern.test(value.trim());
 }
 
-export function validateTicketForm({ clientName, phone }) {
+export function validateTicketForm({ clientName, phone, serviceId }) {
+  if (!serviceId) {
+    return "Выберите услугу.";
+  }
+
   if (!clientName.trim()) {
     return "Укажите имя.";
   }

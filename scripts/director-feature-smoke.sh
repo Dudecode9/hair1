@@ -4,7 +4,7 @@ set -euo pipefail
 BASE_URL="${1:-http://localhost}"
 ORIGIN="$(printf '%s' "$BASE_URL" | sed -E 's#^([^/]+//[^/]+).*$#\1#')"
 DIRECTOR_EMAIL="${DIRECTOR_EMAIL:-director@gmail.com}"
-DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-change_me_director_password}"
+DIRECTOR_PASSWORD="${DIRECTOR_PASSWORD:-diR!8812}"
 COOKIE_FILE=".director-feature.cookies"
 
 cleanup() {
@@ -67,7 +67,15 @@ if [[ -z "$network_priority" ]]; then
 fi
 echo "[PASS] category priority settings"
 
-ticket_response="$(curl_json POST "$BASE_URL/api/tickets/submit" '{"email":"smoke-director-feature@example.com","clientName":"Smoke Client","phone":"+70000000000","category":"network","message":"Smoke check ticket without user priority"}')"
+services_response="$(curl_json GET "$BASE_URL/api/services")"
+service_id="$(json_number_field "$services_response" "id")"
+if [[ -z "$service_id" ]]; then
+  echo "[FAIL] active service not found" >&2
+  exit 1
+fi
+echo "[PASS] active service available"
+
+ticket_response="$(curl_json POST "$BASE_URL/api/tickets/submit" "{\"email\":\"smoke-director-feature@example.com\",\"clientName\":\"Smoke Client\",\"phone\":\"+70000000000\",\"serviceId\":$service_id,\"category\":\"network\",\"message\":\"Smoke check ticket without user priority\"}")"
 ticket_id="$(json_number_field "$ticket_response" "id")"
 ticket_priority="$(json_field "$ticket_response" "priority")"
 if [[ -z "$ticket_id" || "$ticket_priority" != "$network_priority" ]]; then
